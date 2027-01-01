@@ -4,6 +4,14 @@ Eine Open-Source-App für möglichst effizientes Training auf wissenschaftlicher
 
 **[App öffnen](https://ingavoigt.github.io/trainingsapp/)** · Oberfläche auf Deutsch · gemacht fürs iPhone · Nutzung auf eigene Verantwortung ([Haftungsausschluss](#haftungsausschluss))
 
+<p align="center">
+  <img src="bilder/start.jpg" width="24%" alt="Startseite: Woche komplett, nächste Einheit, Express">
+  <img src="bilder/training.jpg" width="24%" alt="Training: aktuelle Übung mit Gewicht und Wiederholungen">
+  <img src="bilder/mobilitaet.jpg" width="24%" alt="Mobilität: animierte Figur mit Countdown">
+  <img src="bilder/verlauf.jpg" width="24%" alt="Verlauf: Kraftkurven pro Übung">
+</p>
+<p align="center"><sub>Beispieldaten</sub></p>
+
 > **100 % gevibe-codet mit [Claude](https://claude.com/claude-code).** Code und wissenschaftliche Recherche sind mit starker Unterstützung durch KI entstanden.
 
 ## Was die App kann
@@ -115,7 +123,7 @@ Beginne jetzt mit deiner ersten Frage.
 
 ## Haftungsausschluss
 
-Diese App ist ein privates Freizeitprojekt. Sie ist nach bestem Wissen und Gewissen entstanden, aus eigener Trainingserfahrung, Recherche und mit KI, aber nicht von Fachleuten aus Sportmedizin oder Trainingswissenschaft.
+Diese App ist ein privates, kostenloses Freizeitprojekt ohne kommerzielle Absicht. Sie ist nach bestem Wissen und Gewissen entstanden, aus eigener Trainingserfahrung, Recherche und mit KI, aber nicht von Fachleuten aus Sportmedizin oder Trainingswissenschaft.
 
 - **Nutzung auf eigene Verantwortung:** Du entscheidest selbst, welche Übungen und Gewichte du dir zutraust, und trägst die Folgen. Für Verletzungen, Schäden oder Datenverlust wird keine Haftung übernommen, soweit das gesetzlich zulässig ist.
 - **Kein medizinischer Rat:** Die App ersetzt keine ärztliche oder therapeutische Beratung. Kläre Beschwerden, Vorerkrankungen oder eine Schwangerschaft vor dem Training ärztlich ab.
@@ -154,4 +162,4 @@ Der Schwerpunkt liegt aktuell auf umfassender Gesundheit. Offen sind Erweiterung
 
 ## Lizenz
 
-[MIT](LICENSE)
+[MIT](LICENSE): Du darfst den Code frei nutzen, ändern und weitergeben, solange der Lizenztext dabei bleibt. Die Software kommt ohne Gewährleistung und Haftung, soweit das gesetzlich zulässig ist.

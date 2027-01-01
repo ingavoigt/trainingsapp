@@ -195,9 +195,12 @@ function wiederOeffnen() {
 
 const DATEIFELD = '<input type="file" accept=".json,application/json" data-feld="import" aria-label="Datei auswählen">';
 
+const HINWEIS = `<p class="leise hinweis">Privates Freizeitprojekt, kein medizinischer Rat. Nutzung auf eigene Verantwortung.
+  Bei Beschwerden vorher ärztlich abklären, bei Schmerzen aufhören.</p>`;
+
 function ansichtOhnePlan() {
   return `<section class="karte"><h2>Plan laden</h2>
-    <p class="leise">Wähle deine Plan-Datei oder eine Sicherung aus „Dateien“. Sie bleibt auf diesem Gerät.</p>${DATEIFELD}</section>`;
+    <p class="leise">Wähle deine Plan-Datei oder eine Sicherung aus „Dateien“. Sie bleibt auf diesem Gerät.</p>${DATEIFELD}</section>${HINWEIS}`;
 }
 
 const frisch = (was) => (neu === was ? 'frisch' : '');
@@ -468,7 +471,7 @@ function ansichtDaten() {
     ${ansichtStartwerte()}
     <section class="karte"><h2>Datei laden</h2>
       <p class="leise">Neuer Plan: Verlauf bleibt. Sicherung: ersetzt alles.</p>
-      ${DATEIFELD}</section>`;
+      ${DATEIFELD}</section>${HINWEIS}`;
 }
 
 function zeichnen() {
