@@ -78,7 +78,7 @@ export function vorschlag(verlauf, uebung, heute) {
   }
 
   if (letzte.reserve === 3) {
-    return { typ: 'halten', kg, grund: 'Letztes Mal war noch viel Reserve: geh näher ans Limit, bis nur noch 1–2 Wiederholungen übrig sind.' };
+    return { typ: 'mehr', kg, grund: 'Letztes Mal war noch viel Reserve: geh näher ans Limit, bis nur noch 1–2 Wiederholungen übrig sind.' };
   }
   return { typ: 'halten', kg, grund: `Gleiches Gewicht: versuch insgesamt eine Wiederholung mehr. Ziel sind ${max} in allen Sätzen.` };
 }

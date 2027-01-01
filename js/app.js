@@ -2,6 +2,8 @@
 
 import { UEBUNGEN } from './uebungen.js';
 import { vorschlag, aufwaermsaetze, sollSaetze, naechsterTag, wochenbeginn } from './regeln.js';
+import { staerkerAls, kurven, wochenInFolge } from './fortschritt.js';
+import { MOBILITAET, figur, schritte, dauer } from './mobilitaet.js';
 import { laden, sichern, alsDatei, einlesen } from './speicher.js';
 
 let daten = laden();
@@ -9,6 +11,10 @@ let ansicht = 'training';
 let offen = -1;         // Übung im Vordergrund, -1 = keine
 let zusatz = null;      // ausgeklappt unter der Übung: 'info' oder 'tausch'
 let pauseEnde = null;
+let abschluss = null;   // Zusammenfassung direkt nach dem Training
+let mob = null;         // laufende Mobilitätsroutine: { liste, nr, halten, ende, rest }
+let cardioInfo = false; // Erklärung zum Cardio-Haken aufgeklappt
+let neu = null;         // was gerade abgehakt wurde, bekommt einmalig eine Animation
 
 const $ = (s) => document.querySelector(s);
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -31,7 +37,9 @@ function neuerPosten(geplant, uebung, soll, geraet = daten.geraete[uebung] ?? ''
   const vorgabe = vorschlag(verlauf, { ...info, start: daten.plan.startgewichte[uebung] ?? info.start }, new Date());
   // Wiederholungen vorbelegen, damit meist ein Tipp genügt: gleiches Gewicht wie letztes Mal, sonst Untergrenze.
   const letzte = verlauf.at(-1)?.saetze ?? [];
-  const wdh = (j) => (letzte[j]?.kg === vorgabe.kg ? letzte[j].wdh : info.bereich[0]);
+  // War noch viel Reserve, gleich zwei mehr vorschlagen.
+  const extra = vorgabe.typ === 'mehr' ? 2 : 0;
+  const wdh = (j) => (letzte[j]?.kg === vorgabe.kg ? Math.max(letzte[j].wdh, Math.min(letzte[j].wdh + extra, info.bereich[1])) : info.bereich[0]);
   return {
     geplant, uebung, geraet, soll, vorgabe, reserve: null, aufgewaermt: 0,
     saetze: Array.from({ length: soll }, (_, j) => ({ kg: vorgabe.kg, wdh: wdh(j), fertig: false })),
@@ -107,6 +115,12 @@ function beenden() {
   einheit.uebungen = einheit.uebungen
     .map(({ aufgewaermt, ...u }) => ({ ...u, saetze: u.saetze.filter((s) => s.fertig).map(({ kg, wdh }) => ({ kg, wdh })) }))
     .filter((u) => u.saetze.length);
+  abschluss = {
+    tag: einheit.tag,
+    saetze: einheit.uebungen.reduce((n, u) => n + u.saetze.length, 0),
+    staerker: staerkerAls(daten.einheiten, einheit),
+  };
+  neu = 'woche';
   daten.einheiten.push(einheit);
   daten.aktiv = null;
   pauseEnde = null;
@@ -126,57 +140,74 @@ function wiederOeffnen() {
 const DATEIFELD = '<input type="file" accept=".json,application/json" data-feld="import" aria-label="Datei auswählen">';
 
 function ansichtOhnePlan() {
-  return `<h1>Willkommen</h1><section class="karte"><h2>Plan laden</h2>
+  return `<section class="karte"><h2>Plan laden</h2>
     <p class="leise">Wähle deine Plan-Datei oder eine Sicherung aus „Dateien“. Sie bleibt auf diesem Gerät.</p>${DATEIFELD}</section>`;
 }
 
-function ansichtStart() {
-  const heute = new Date();
-  const empfohlen = naechsterTag(daten.einheiten, heute);
-  const woche = daten.einheiten.filter((e) => new Date(e.datum) >= wochenbeginn(heute)).length;
-  const ausdauer = daten.plan.ausdauer.findLast((a) => new Date(`${a.ab}T00:00`) <= heute).text;
-  const ausdauerFertig = daten.ausdauer.some((a) => new Date(a.datum) >= wochenbeginn(heute));
-  const andere = Object.keys(daten.plan.tage).filter((t) => t !== empfohlen);
+const frisch = (was) => (neu === was ? 'frisch' : '');
+const dieseWoche = (liste) => liste.filter((e) => new Date(e.datum) >= wochenbeginn(new Date()));
 
-  return `
-    <h1>Hallo ${esc(daten.plan.name)}</h1>
-    <p class="leise">${woche} von 2–3 Einheiten diese Woche</p>
+// Rund 75 moderate Minuten pro Woche bringen den größten Teil des Nutzens (Garcia et al. 2023).
+// Anstrengende Minuten zählen doppelt, wie in den WHO-Empfehlungen.
+const CARDIO = [
+  ['Richtig außer Atem: ab 40 min', 'Spinning, Joggen, Rudergerät, zügiges Schwimmen'],
+  ['Locker bis mittel: ab 75 min', 'Radfahren, Padel, Volleyball, flottes Gehen'],
+];
+
+function ansichtWoche() {
+  const geschafft = dieseWoche(daten.einheiten);
+  const ziel = Object.keys(daten.plan.tage).length;
+  const ausdauerFertig = dieseWoche(daten.ausdauer).length > 0;
+  const komplett = geschafft.length >= ziel && ausdauerFertig;
+  return `<section class="karte woche ${komplett ? 'komplett' : ''}">
+    <h2>${komplett ? 'Woche komplett! 🎉' : 'Diese Woche'}</h2>
+    <div class="kreise">${Array.from({ length: Math.max(ziel, geschafft.length) }, (_, n) => `<span class="kreis ${n < geschafft.length ? 'voll' : ''} ${n === geschafft.length - 1 ? frisch('woche') : ''}">${n < geschafft.length ? '✓' : n + 1}</span>`).join('')}</div>
+    <div class="cardio"><button class="abhaken" data-aktion="${ausdauerFertig ? 'ausdauer-zurueck' : 'ausdauer'}" aria-pressed="${ausdauerFertig}">
+      <span class="kreis ${ausdauerFertig ? 'voll' : ''} ${frisch('ausdauer')}">${ausdauerFertig ? '✓' : '🏃‍♀️'}</span><span>1 × Cardio</span></button>
+      <button class="rund" data-aktion="cardio-info" aria-label="Was zählt als Cardio?" aria-pressed="${cardioInfo}">i</button></div>
+    ${cardioInfo ? `<dl class="beispiele">${CARDIO.map(([wie, was]) => `<dt>${wie}</dt><dd>${was}</dd>`).join('')}</dl>` : ''}
+  </section>`;
+}
+
+function ansichtStart() {
+  const empfohlen = naechsterTag(daten.einheiten, new Date());
+  const andere = Object.keys(daten.plan.tage).filter((t) => t !== empfohlen);
+  return `${ansichtWoche()}
     <section class="karte">
       <h2>Einheit ${esc(empfohlen)}</h2>
       <ul class="liste">${daten.plan.tage[empfohlen].map(([id]) => `<li>${esc(UEBUNGEN[daten.ersatz[id] ?? id].name)}</li>`).join('')}</ul>
       <button class="haupt gross" data-aktion="starten" data-wert="${esc(empfohlen)}">Starten</button>
     </section>
-    <div class="reihe">${andere.map((t) => `<button data-aktion="starten" data-wert="${esc(t)}">Einheit ${esc(t)}</button>`).join('')}</div>
-    <button class="haken" data-aktion="${ausdauerFertig ? 'ausdauer-zurueck' : 'ausdauer'}" data-wert="${esc(ausdauer)}" aria-pressed="${ausdauerFertig}">
-      <span>${esc(ausdauer)}</span><span>${ausdauerFertig ? '✓' : '○'}</span></button>`;
+    <div class="reihe">${andere.map((t) => `<button data-aktion="starten" data-wert="${esc(t)}">Einheit ${esc(t)}</button>`).join('')}</div>`;
 }
 
-// Die aktuelle Übung steht immer oben, darunter die anderen zum Antippen.
+// Der Weg durchs Training: feste Reihenfolge, erledigte Übungen füllen die Linie von oben nach unten.
 function ansichtEinheit() {
-  const { tag, uebungen, notiz } = daten.aktiv;
-  const fertig = uebungen.filter(istFertig).length;
-  const beendbar = uebungen.some((u) => u.saetze.some((s) => s.fertig));
-  return `
-    <p class="stand">Einheit ${esc(tag)} · ${fertig} von ${uebungen.length}</p>
-    ${offen >= 0 ? ansichtUebung(uebungen[offen], offen) : ''}
-    ${uebungen.map((u, i) => (i === offen ? '' : `<button class="haken ${istFertig(u) ? 'erledigt' : ''}" data-aktion="oeffnen" data-i="${i}">
-      <span>${esc(UEBUNGEN[u.uebung].name)}</span><span>${istFertig(u) ? '✓' : `${u.saetze.filter((s) => s.fertig).length}/${u.saetze.length}`}</span></button>`)).join('')}
-    ${fertig === uebungen.length ? `<textarea data-feld="notiz" rows="2" placeholder="Notiz (optional)" aria-label="Notiz">${esc(notiz)}</textarea>` : ''}
-    ${beendbar ? `<button class="${fertig === uebungen.length ? 'haupt gross' : 'schlicht'}" data-aktion="beenden">Training beenden</button>`
-      : '<button class="schlicht" data-aktion="verwerfen">Abbrechen</button>'}`;
+  const { uebungen, notiz } = daten.aktiv;
+  const alles = uebungen.every(istFertig);
+  const begonnen = uebungen.some((u) => u.saetze.some((s) => s.fertig));
+  return `<ol class="weg">${uebungen.map((u, i) => {
+    const fertig = istFertig(u);
+    return `<li class="${fertig ? 'erledigt' : ''} ${i === offen ? 'aktuell' : ''} ${frisch(`uebung${i}`)}"><span class="punkt">${fertig ? '✓' : i + 1}</span>
+      ${i === offen ? ansichtUebung(u, i) : `<button class="etappe" data-aktion="oeffnen" data-i="${i}"><span>${esc(UEBUNGEN[u.uebung].name)}</span>
+        <small>${fertig ? `${zahl(Math.max(...u.saetze.map((s) => s.kg)))} kg` : `${u.saetze.filter((s) => s.fertig).length}/${u.saetze.length}`}</small></button>`}</li>`;
+  }).join('')}</ol>
+    ${alles ? `<textarea data-feld="notiz" rows="2" placeholder="Notiz (optional)" aria-label="Notiz">${esc(notiz)}</textarea>` : ''}
+    ${begonnen ? `<button class="${alles ? 'haupt gross' : 'breit'}" data-aktion="beenden">Training beenden</button>` : ''}
+    <button class="schlicht" data-aktion="verwerfen">Training löschen</button>`;
 }
 
 // Nur das Kürzel steht sichtbar da, die ganze Begründung hinter dem i.
 const KURZ = {
   steigern: '↑ mehr Gewicht', senken: '↓ weniger Gewicht', entlasten: '↓ heute leichter',
-  wiedereinstieg: '↓ Wiedereinstieg', wechseln: '⇄ Übung wechseln',
+  wiedereinstieg: '↓ Wiedereinstieg', wechseln: '⇄ Übung wechseln', mehr: '↑ heute mehr Wiederholungen',
 };
 
 function ansichtUebung(u, i) {
   const info = UEBUNGEN[u.uebung];
   const alternativen = freieAlternativen(u.uebung);
   return `<section class="karte uebung">
-    <div class="titel"><h1>${esc(info.name)}</h1>
+    <div class="titel"><h2>${esc(info.name)}</h2>
       ${alternativen.length ? `<button class="rund" data-aktion="zusatz" data-wert="tausch" aria-label="Übung tauschen" aria-pressed="${zusatz === 'tausch'}">⇄</button>` : ''}
       <button class="rund" data-aktion="zusatz" data-wert="info" aria-label="Erklärung" aria-pressed="${zusatz === 'info'}">i</button></div>
     ${KURZ[u.vorgabe.typ] ? `<p class="kurz">${KURZ[u.vorgabe.typ]}</p>` : ''}
@@ -220,23 +251,112 @@ function ansichtSatz(u, i, info) {
     <button class="haupt gross" data-aktion="satz" data-i="${i}" data-j="${j}">✓ Fertig</button>`;
 }
 
-function ansichtVerlauf() {
-  if (!daten.einheiten.length) return '<h1>Verlauf</h1><p class="leise">Noch keine Einheit eingetragen.</p>';
-  return `<h1>Verlauf</h1>
-    ${daten.aktiv ? '' : '<button data-aktion="wieder-oeffnen">Letzte Einheit korrigieren</button>'}
-    ${daten.einheiten.toReversed().map((e) => `<section class="karte"><h2>${datum(e.datum)} · Einheit ${e.tag}</h2>
-      ${e.uebungen.map((u) => `<div class="zeile"><span>${esc(UEBUNGEN[u.uebung]?.name ?? u.uebung)}${u.geraet ? ` <small>${esc(u.geraet)}</small>` : ''}</span>
-        <span class="werte">${u.saetze.map((s) => `${zahl(s.kg)}×${s.wdh}`).join(', ')}</span></div>`).join('')}
-      ${e.notiz ? `<p class="leise">„${esc(e.notiz)}“</p>` : ''}</section>`).join('')}`;
+// Kleine Linie ohne Achsen: Es geht um die Richtung, die Werte stehen darunter in den Einheiten.
+function linie(werte) {
+  const min = Math.min(...werte);
+  const spanne = Math.max(...werte) - min || 1;
+  const punkte = werte.map((w, i) => [6 + (i / (werte.length - 1)) * 108, 34 - ((w - min) / spanne) * 28]);
+  const [x, y] = punkte.at(-1);
+  return `<svg class="kurve" viewBox="0 0 120 40" aria-hidden="true"><polyline pathLength="1" points="${punkte.map((q) => q.join(',')).join(' ')}"/><circle cx="${x}" cy="${y}" r="4"/></svg>`;
 }
 
+function ansichtVerlauf() {
+  const { einheiten } = daten;
+  if (!einheiten.length) return '<p class="leise">Nach deinem ersten Training siehst du hier deinen Fortschritt.</p>';
+  const serie = wochenInFolge(einheiten, new Date());
+  const reihen = kurven(einheiten);
+  return `<div class="zahlen">
+      <div class="karte"><strong>${einheiten.length}</strong><small>${einheiten.length === 1 ? 'Training' : 'Trainings'}</small></div>
+      <div class="karte"><strong>${serie}</strong><small>${serie === 1 ? 'Woche' : 'Wochen'} in Folge</small></div></div>
+    <section class="karte"><h2>Deine Kraft</h2>
+      ${reihen.length ? reihen.map((k) => `<div class="zeile"><span>${esc(UEBUNGEN[k.uebung].name)}${k.geraet ? `<br><small>${esc(k.geraet)}</small>` : ''}</span>
+        ${linie(k.werte)}<strong class="werte">+${k.prozent} %</strong></div>`).join('')
+        + '<small>Dein Bestwert seit dem ersten Mal, geschätzt aus Gewicht und Wiederholungen</small>'
+        : '<p class="leise">Sobald deine geschätzte Kraft steigt, erscheint hier deine Kurve.</p>'}</section>
+    ${einheiten.map((e, i) => `<details class="karte"><summary><span>Einheit ${esc(e.tag)}</span><small>${datum(e.datum)}</small></summary>
+      ${e.uebungen.map((u) => `<div class="zeile"><span>${esc(UEBUNGEN[u.uebung]?.name ?? u.uebung)}${u.geraet ? `<br><small>${esc(u.geraet)}</small>` : ''}</span>
+        <span class="werte">${u.saetze.map((s) => `${zahl(s.kg)} × ${s.wdh}`).join('<br>')}</span></div>`).join('')}
+      ${e.notiz ? `<p class="leise">„${esc(e.notiz)}“</p>` : ''}
+      <div class="reihe">${i === einheiten.length - 1 && !daten.aktiv ? '<button data-aktion="wieder-oeffnen">Ändern</button>' : ''}
+        <button data-aktion="einheit-loeschen" data-i="${i}">Löschen</button></div></details>`).reverse().join('')}`;
+}
+
+const uhr = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+
 function ansichtMobilitaet() {
-  return `<h1>Mobilität</h1><p class="leise">Nach dem Training, etwa 8 Minuten</p>
-    ${daten.plan.mobilitaet.map((m) => `<section class="karte"><h2>${esc(m.name)}</h2><p class="kurz">${esc(m.dauer)}</p><p class="leise">${esc(m.text)}</p></section>`).join('')}`;
+  if (mob) return ansichtRoutine();
+  const namen = daten.plan.mobilitaet.map((m) => m.name);
+  const start = `<button class="haupt gross" data-aktion="mob-start">Mobilität starten · ${Math.round(dauer(schritte(namen)) / 60)} min</button>`;
+  if (abschluss) {
+    const { tag, saetze, staerker } = abschluss;
+    return `<section class="karte geschafft"><span class="kreis voll riesig ${frisch('woche')}">✓</span>
+        <h2>Einheit ${esc(tag)} geschafft!</h2><p class="leise">${saetze} ${saetze === 1 ? 'Satz' : 'Sätze'}</p>
+        ${staerker.length ? `<p class="kurz">Neue Bestleistung</p><ul class="liste">${staerker.map((id) => `<li>↑ ${esc(UEBUNGEN[id].name)}</li>`).join('')}</ul>` : ''}</section>
+      ${start}<button class="schlicht" data-aktion="fertig">Heute ohne</button>`;
+  }
+  return `${start}${namen.map((n) => `<section class="karte vorschau">${figur(n)}<div><h2>${esc(n)}</h2><p class="leise">${esc(MOBILITAET[n].text)}</p></div></section>`).join('')}`;
+}
+
+// Läuft von allein durch: kurz einrichten, halten, weiter. Nur mitmachen.
+function ansichtRoutine() {
+  const schritt = mob.liste[mob.nr];
+  return `<section class="karte routine">
+      <p class="leise">${mob.nr + 1} von ${mob.liste.length}</p>
+      ${figur(schritt.name, schritt.gespiegelt)}
+      <h2>${esc(schritt.name)}</h2>
+      <p class="kurz">${esc(schritt.zusatz)}</p>
+      <p class="leise">${esc(MOBILITAET[schritt.name].text)}</p>
+      <p class="beschriftung">${mob.halten ? 'Halten' : 'Einrichten'}</p>
+      <p class="ziel" id="mob-zeit">${uhr(mobRest())}</p>
+    </section>
+    <div class="reihe"><button class="gross" data-aktion="mob-pause">${mob.rest === null ? 'Pause' : 'Weiter'}</button>
+      <button class="gross" data-aktion="mob-weiter">Überspringen</button></div>
+    <button class="schlicht" data-aktion="fertig">Beenden</button>`;
+}
+
+const mobRest = () => Math.max(0, mob.rest ?? Math.ceil((mob.ende - Date.now()) / 1000));
+
+function mobStarten() {
+  mob = { liste: schritte(daten.plan.mobilitaet.map((m) => m.name)), nr: 0, halten: false, ende: 0, rest: null };
+  mob.ende = Date.now() + mob.liste[0].bereit * 1000;
+  abschluss = null;
+  bildschirmAn();
+}
+
+function mobWeiter(ueberspringen) {
+  if (!mob.halten && !ueberspringen) {
+    mob.halten = true;
+  } else {
+    mob.nr += 1;
+    mob.halten = false;
+  }
+  mob.rest = null;
+  if (mob.nr >= mob.liste.length) { mobEnde(); melden('Fertig, stark! 💪'); return; }
+  const schritt = mob.liste[mob.nr];
+  mob.ende = Date.now() + (mob.halten ? schritt.sekunden : schritt.bereit) * 1000;
+}
+
+function mobPause() {
+  if (mob.rest === null) mob.rest = mobRest();
+  else { mob.ende = Date.now() + mob.rest * 1000; mob.rest = null; bildschirmAn(); }
+}
+
+function mobEnde() {
+  mob = null;
+  abschluss = null;
+  ansicht = 'training';
+  wachhalter?.release();
+  wachhalter = null;
+}
+
+// Der Bildschirm soll beim Mitmachen nicht ausgehen. Ältere iPhones können das nicht, dann eben ohne.
+let wachhalter = null;
+async function bildschirmAn() {
+  try { wachhalter = await navigator.wakeLock?.request('screen'); } catch { wachhalter = null; }
 }
 
 function ansichtDaten() {
-  return `<h1>Daten</h1>
+  return `
     <section class="karte"><h2>Sichern und Check-in</h2>
       <p class="leise">Die Daten liegen nur auf diesem Handy. Am besten wöchentlich exportieren.</p>
       <button class="haupt" data-aktion="export">Exportieren</button></section>
@@ -246,20 +366,36 @@ function ansichtDaten() {
 }
 
 function zeichnen() {
+  const aktiv = daten.aktiv;
   const ansichten = {
-    training: daten.aktiv ? ansichtEinheit : ansichtStart,
-    verlauf: ansichtVerlauf, mobilitaet: ansichtMobilitaet, daten: ansichtDaten,
+    training: [aktiv ? `Einheit ${aktiv.tag}` : `Hallo ${daten.plan?.name}`, aktiv ? ansichtEinheit : ansichtStart],
+    verlauf: ['Verlauf', ansichtVerlauf], mobilitaet: ['Mobilität', ansichtMobilitaet], daten: ['Daten', ansichtDaten],
   };
-  $('main').innerHTML = (daten.plan ? ansichten[ansicht] : ansichtOhnePlan)();
+  const [titel, inhalt] = daten.plan ? ansichten[ansicht] : ['Willkommen', ansichtOhnePlan];
+  $('#kopf h1').textContent = titel;
+  $('main').innerHTML = inhalt();
+  neu = ansicht === 'mobilitaet' && neu === 'woche' ? neu : null; // auf der Startseite noch einmal zeigen
+
+  const balken = $('#kopf progress');
+  const saetze = aktiv?.uebungen.flatMap((u) => u.saetze) ?? [];
+  balken.hidden = !aktiv || ansicht !== 'training';
+  balken.max = saetze.length || 1;
+  balken.value = saetze.filter((s) => s.fertig).length;
   for (const b of document.querySelectorAll('nav button')) b.setAttribute('aria-current', b.dataset.wert === ansicht ? 'page' : 'false');
+}
+
+// Holt die aktuelle Übung unter die Kopfzeile, so rutscht man im Training nach unten.
+function zurUebung() {
+  const ruhig = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  $('.aktuell')?.scrollIntoView({ block: 'start', behavior: ruhig ? 'auto' : 'smooth' });
 }
 
 // ---------- Bedienung ----------
 
 const AKTIONEN = {
-  ansicht: ({ wert }) => { ansicht = wert; scrollTo(0, 0); },
+  ansicht: ({ wert }) => { ansicht = wert; abschluss = null; scrollTo(0, 0); },
   starten: ({ wert }) => { starten(wert); scrollTo(0, 0); },
-  oeffnen: ({ i }) => { oeffne(i); scrollTo(0, 0); },
+  oeffnen: ({ i }) => { oeffne(i); },
   zusatz: ({ wert }) => { zusatz = zusatz === wert ? null : wert; },
   warm: ({ i }) => { const u = daten.aktiv.uebungen[i]; u.aufgewaermt = (u.aufgewaermt ?? 0) + 1; },
   'warm-aus': ({ i, wert }) => { daten.aktiv.uebungen[i].aufgewaermt = Number(wert); },
@@ -282,7 +418,7 @@ const AKTIONEN = {
     pauseEnde = Date.now() + daten.plan.pauseSekunden * 1000;
   },
   'satz-zurueck': ({ i, j }) => { daten.aktiv.uebungen[i].saetze[j].fertig = false; },
-  reserve: ({ i, wert }) => { daten.aktiv.uebungen[i].reserve = Number(wert); weiter(); scrollTo(0, 0); },
+  reserve: ({ i, wert }) => { daten.aktiv.uebungen[i].reserve = Number(wert); weiter(); neu = `uebung${i}`; },
   tauschen: ({ i, wert }) => tauschen(i, wert),
   beenden: async () => {
     const alles = daten.aktiv.uebungen.every(istFertig);
@@ -291,7 +427,21 @@ const AKTIONEN = {
     ansicht = 'mobilitaet';
     scrollTo(0, 0);
   },
-  verwerfen: () => { daten.aktiv = null; pauseEnde = null; },
+  verwerfen: async () => {
+    const begonnen = daten.aktiv.uebungen.some((u) => u.saetze.some((s) => s.fertig));
+    if (begonnen && !await frage('Dieses Training löschen? Nichts davon wird gespeichert.', 'Löschen')) return;
+    daten.aktiv = null;
+    pauseEnde = null;
+    scrollTo(0, 0);
+  },
+  'einheit-loeschen': async ({ i }) => {
+    const e = daten.einheiten[i];
+    if (await frage(`Einheit ${e.tag} vom ${datum(e.datum)} endgültig löschen?`, 'Löschen')) daten.einheiten.splice(i, 1);
+  },
+  'mob-start': () => { mobStarten(); scrollTo(0, 0); },
+  'mob-pause': () => mobPause(),
+  'mob-weiter': () => mobWeiter(true),
+  fertig: () => { mobEnde(); scrollTo(0, 0); },
   thema: () => {
     const dunkel = getComputedStyle(document.documentElement).colorScheme === 'dark'
       || (!localStorage.getItem('thema') && matchMedia('(prefers-color-scheme: dark)').matches);
@@ -299,7 +449,8 @@ const AKTIONEN = {
     themaAnwenden();
   },
   'wieder-oeffnen': () => wiederOeffnen(),
-  ausdauer: ({ wert }) => { daten.ausdauer.push({ datum: new Date().toISOString(), text: wert }); },
+  'cardio-info': () => { cardioInfo = !cardioInfo; },
+  ausdauer: () => { daten.ausdauer.push({ datum: new Date().toISOString(), text: 'Cardio' }); neu = 'ausdauer'; },
   'ausdauer-zurueck': () => { daten.ausdauer.pop(); },
   'pause-ende': () => { pauseEnde = null; },
   export: () => exportieren(),
@@ -313,6 +464,7 @@ document.addEventListener('click', async (ev) => {
   sichern(daten);
   zeichnen();
   zeigePause();
+  if (['oeffnen', 'reserve', 'tauschen'].includes(aktion)) zurUebung();
 });
 
 // Eingaben sofort sichern, aber nicht neu zeichnen, sonst verliert das Feld den Fokus.
@@ -385,9 +537,18 @@ function zeigePause() {
   if (pauseEnde === null) return;
   const s = Math.ceil((pauseEnde - Date.now()) / 1000);
   el.classList.toggle('um', s <= 0);
-  $('#pause span').textContent = s > 0 ? `Pause ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : 'Pause vorbei';
+  $('#pause span').textContent = s > 0 ? `Pause ${uhr(s)}` : 'Pause vorbei';
 }
-setInterval(zeigePause, 500);
+
+function zeigeRoutine() {
+  if (!mob || mob.rest !== null) return;
+  if (mobRest() === 0) { mobWeiter(false); zeichnen(); } else if (ansicht === 'mobilitaet') $('#mob-zeit').textContent = uhr(mobRest());
+}
+setInterval(() => { zeigePause(); zeigeRoutine(); }, 250);
+// Wer die App verlässt, soll beim Zurückkommen nichts verpasst haben.
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && mob && mob.rest === null) { mobPause(); zeichnen(); }
+});
 
 // Ohne eigene Wahl gilt die Einstellung des iPhones.
 function themaAnwenden() {

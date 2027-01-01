@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { vorschlag, sollSaetze, naechsterTag, runde, aufwaermsaetze } from '../js/regeln.js';
 import { UEBUNGEN } from '../js/uebungen.js';
 import { einlesen } from '../js/speicher.js';
+import { staerkerAls, kurven, wochenInFolge } from '../js/fortschritt.js';
+import { MOBILITAET, schritte, dauer } from '../js/mobilitaet.js';
 
 const uebung = { bereich: [8, 12], schritt: 2.5, start: 40 };
 
@@ -107,6 +109,8 @@ test('nach mehr als drei Wochen Pause leichter einsteigen', () => {
 
 test('viel Reserve: Hinweis, näher ans Limit zu gehen', () => {
   assert.match(regel([40, [9, 9], 'halten', { reserve: 3 }]).grund, /Reserve/);
+  assert.equal(regel([40, [9, 9], 'halten', { reserve: 3 }]).typ, 'mehr');
+  assert.equal(regel([40, [12, 12], 'halten', { reserve: 3 }]).typ, 'steigern');
 });
 
 test('Einstieg mit weniger Sätzen', () => {
@@ -148,7 +152,7 @@ test('Übungskatalog ist vollständig', () => {
 
 const plan = {
   art: 'plan', version: 1, name: 'Test', pauseSekunden: 90, einstieg: { einheiten: 0, anteil: 1 }, startgewichte: {},
-  tage: { A: [['rudern', 3]], B: [['latzug', 3]], C: [['rudern', 2]] }, ausdauer: [{ ab: '2000-01-01', text: 'Rad' }], mobilitaet: [],
+  tage: { A: [['rudern', 3]], B: [['latzug', 3]], C: [['rudern', 2]] }, mobilitaet: [],
 };
 
 test('neuer Plan lässt den Verlauf unberührt', () => {
@@ -165,4 +169,40 @@ test('fehlerhafte Dateien werden abgelehnt', () => {
   assert.throws(() => einlesen(JSON.stringify(kaputt), {}), /gibtsnicht/);
   assert.throws(() => einlesen(JSON.stringify({ ...plan, tage: undefined }), {}), /unvollständig/);
   assert.throws(() => einlesen('{"a":1}', {}), /keine Sicherung/);
+});
+
+const satz = (kg, wdh) => ({ kg, wdh });
+const einheit = (datum, kg, geraet = '') => ({ datum, tag: 'A', uebungen: [{ uebung: 'latzug', geraet, saetze: [satz(kg, 10)] }] });
+
+test('stärker nur im Vergleich zum selben Gerät', () => {
+  const alt = [einheit('2027-03-01', 40)];
+  assert.deepEqual(staerkerAls(alt, einheit('2027-03-04', 42.5)), ['latzug']);
+  assert.deepEqual(staerkerAls(alt, einheit('2027-03-04', 40)), []);
+  const schwererMitWeniger = { uebungen: [{ uebung: 'latzug', geraet: '', saetze: [satz(42.5, 6)] }] };
+  assert.deepEqual(staerkerAls(alt, schwererMitWeniger), ['latzug']);
+  assert.deepEqual(staerkerAls(alt, einheit('2027-03-04', 50, 'anderes')), []);
+  assert.deepEqual(staerkerAls([], einheit('2027-03-04', 50)), []);
+});
+
+test('Kurven zeigen den Bestwert und nur Übungen mit Zuwachs', () => {
+  const k = kurven([einheit('2027-03-01', 40), einheit('2027-03-04', 44), einheit('2027-03-08', 42), einheit('2027-03-04', 50, 'anderes')]);
+  assert.equal(k.length, 1);
+  assert.equal(k[0].prozent, 10);
+  assert.equal(k[0].werte[2], k[0].werte[1]); // schwächerer Tag senkt den Bestwert nicht
+});
+
+test('Wochenserie: laufende Woche unterbricht nicht, eine Lücke schon', () => {
+  const heute = new Date('2027-03-16T18:00:00'); // Dienstag
+  const am = (...t) => t.map((d) => ({ datum: `${d}T18:00:00` }));
+  assert.equal(wochenInFolge(am('2027-03-02', '2027-03-10'), heute), 2);
+  assert.equal(wochenInFolge(am('2027-03-02', '2027-03-10', '2027-03-15'), heute), 3);
+  assert.equal(wochenInFolge(am('2027-02-22', '2027-03-10'), heute), 1);
+  assert.equal(wochenInFolge([], heute), 0);
+});
+
+test('Mobilität: Schritte vollständig, Figuren passen in Start- und Endstellung zusammen', () => {
+  const liste = schritte(Object.keys(MOBILITAET));
+  assert.equal(liste.length, 10);
+  assert.ok(dauer(liste) >= 420 && dauer(liste) <= 540);
+  for (const m of Object.values(MOBILITAET)) for (const [, von, bis] of m.linien) assert.equal(von.length, bis.length);
 });
