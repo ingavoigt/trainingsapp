@@ -1,0 +1,115 @@
+// Allgemeiner Übungskatalog. Persönliches (Plan, Startgewichte, Name) gehört nicht hierher,
+// sondern in die Plan-Datei, die in der App geladen wird: Dieser Code ist öffentlich.
+
+// bereich: Wiederholungen [min, max]
+// schritt: kleinste übliche Gewichtsstufe in kg
+// start: Startgewicht, falls die Plan-Datei keins nennt
+// maschine: Verlauf wird pro Gerätemodell getrennt geführt
+// alternativen: trainieren überwiegend dieselben Muskeln
+export const UEBUNGEN = {
+  hipthrust: {
+    name: 'Hip Thrust (Maschine)', bereich: [8, 12], schritt: 5, maschine: true,
+    hinweis: 'Gerät mit gutem Rückenpolster. Oben kurz halten, Rippen unten lassen.',
+    alternativen: ['kickback_maschine', 'hueftstrecken', 'stepup'],
+  },
+  beinpresse: {
+    name: 'Beinpresse, tief', bereich: [8, 12], schritt: 5, maschine: true,
+    hinweis: 'Füße hoch auf der Platte, so tief wie ohne Abheben des Beckens möglich.',
+    alternativen: ['splitsquat', 'stepup'],
+  },
+  splitsquat: {
+    name: 'Bulgarian Split Squat', bereich: [8, 12], schritt: 2,
+    hinweis: 'Zusatzgewicht insgesamt eintragen, Wiederholungen pro Bein. Großer Schritt, Oberkörper leicht vor.',
+    alternativen: ['stepup', 'ausfallschritt', 'beinpresse'],
+  },
+  stepup: {
+    name: 'Step-up', bereich: [8, 12], schritt: 2,
+    hinweis: 'Zusatzgewicht insgesamt, Wiederholungen pro Bein. Hohe Box, nicht mit dem hinteren Bein abstoßen.',
+    alternativen: ['splitsquat', 'ausfallschritt', 'beinpresse'],
+  },
+  ausfallschritt: {
+    name: 'Ausfallschritt rückwärts', bereich: [8, 12], schritt: 2,
+    hinweis: 'Zusatzgewicht insgesamt, Wiederholungen pro Bein.',
+    alternativen: ['splitsquat', 'stepup', 'beinpresse'],
+  },
+  hueftstrecken: {
+    name: 'Hüftstrecken am Kabel', bereich: [8, 12], schritt: 2.5,
+    hinweis: 'Gewicht und Wiederholungen pro Bein. Festhalten, Bewegung nur aus der Hüfte.',
+    alternativen: ['kickback_maschine', 'hipthrust', 'stepup'],
+  },
+  kickback_maschine: {
+    name: 'Glute Kickback (Maschine)', bereich: [8, 12], schritt: 5, maschine: true,
+    hinweis: 'Gewicht und Wiederholungen pro Bein.',
+    alternativen: ['hueftstrecken', 'hipthrust', 'stepup'],
+  },
+  abduktion: {
+    name: 'Abduktion (Maschine)', bereich: [12, 20], schritt: 5, maschine: true,
+    hinweis: 'Langsam zurückführen, nicht mit Schwung.',
+    alternativen: ['abduktion_kabel'],
+  },
+  abduktion_kabel: {
+    name: 'Abduktion am Kabel', bereich: [12, 20], schritt: 2.5,
+    hinweis: 'Gewicht und Wiederholungen pro Bein.',
+    alternativen: ['abduktion'],
+  },
+  beinbeuger: {
+    name: 'Beinbeuger sitzend', bereich: [8, 12], schritt: 5, maschine: true,
+    hinweis: 'Ganz strecken, dann vollständig beugen.',
+    alternativen: ['beinbeuger_liegend'],
+  },
+  beinbeuger_liegend: {
+    name: 'Beinbeuger liegend', bereich: [8, 12], schritt: 5, maschine: true,
+    hinweis: 'Hüfte bleibt auf dem Polster.',
+    alternativen: ['beinbeuger'],
+  },
+  rudern: {
+    name: 'Rudern, brustgestützt', bereich: [8, 12], schritt: 2.5, maschine: true,
+    hinweis: 'Brust bleibt am Polster.',
+    alternativen: ['rudern_kabel', 'rudern_bank', 'latzug'],
+  },
+  rudern_kabel: {
+    name: 'Rudern sitzend am Kabel', bereich: [8, 12], schritt: 2.5,
+    hinweis: 'Oberkörper ruhig halten.',
+    alternativen: ['rudern', 'rudern_bank', 'latzug'],
+  },
+  rudern_bank: {
+    name: 'Kurzhantelrudern auf Schrägbank', bereich: [8, 12], schritt: 2,
+    hinweis: 'Gewicht pro Hantel. Bauchlage auf der Bank.',
+    alternativen: ['rudern', 'rudern_kabel', 'latzug'],
+  },
+  latzug: {
+    name: 'Latzug', bereich: [8, 12], schritt: 2.5, maschine: true,
+    hinweis: 'Zur oberen Brust ziehen, ohne Schwung.',
+    alternativen: ['latzug_kabel', 'rudern'],
+  },
+  latzug_kabel: {
+    name: 'Latzug einarmig am Kabel', bereich: [8, 12], schritt: 2.5,
+    hinweis: 'Gewicht und Wiederholungen pro Arm.',
+    alternativen: ['latzug', 'rudern'],
+  },
+  brustpresse: {
+    name: 'Brustpresse (Maschine)', bereich: [8, 12], schritt: 2.5, maschine: true,
+    hinweis: 'Schulterblätter am Polster lassen.',
+    alternativen: ['schraegbank', 'liegestuetz'],
+  },
+  schraegbank: {
+    name: 'Kurzhantel-Schrägbankdrücken', bereich: [8, 12], schritt: 2,
+    hinweis: 'Gewicht pro Hantel.',
+    alternativen: ['brustpresse', 'liegestuetz'],
+  },
+  liegestuetz: {
+    name: 'Liegestütz', bereich: [8, 12], schritt: 2.5, start: 0,
+    hinweis: 'Bei 0 kg zählt dein Körpergewicht. Zu schwer: Hände erhöht aufsetzen.',
+    alternativen: ['brustpresse', 'schraegbank'],
+  },
+  schulterpresse: {
+    name: 'Schulterpresse mit Lehne', bereich: [8, 12], schritt: 2.5, maschine: true,
+    hinweis: 'Rücken an der Lehne, nicht ins Hohlkreuz ausweichen.',
+    alternativen: ['schulter_kh'],
+  },
+  schulter_kh: {
+    name: 'Kurzhantel-Schulterdrücken, sitzend', bereich: [8, 12], schritt: 2,
+    hinweis: 'Gewicht pro Hantel, mit Rückenlehne.',
+    alternativen: ['schulterpresse'],
+  },
+};

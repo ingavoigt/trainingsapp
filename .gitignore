@@ -1,0 +1,4 @@
+.DS_Store
+# Persönliche Dateien nie veröffentlichen
+training-*.json
+Trainingsplan_*.json

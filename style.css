@@ -1,0 +1,91 @@
+:root {
+  color-scheme: light dark;
+  --grund: light-dark(#f6f4f1, #161514);
+  --flaeche: light-dark(#ffffff, #232120);
+  --text: light-dark(#23201d, #f1eeea);
+  --leise: light-dark(#6a645d, #aaa39b);
+  --linie: light-dark(#ddd8d1, #3b3835);
+  --akzent: light-dark(#a8324f, #f08ba3);
+  --auf-akzent: light-dark(#ffffff, #2b0d15);
+  --sanft: light-dark(#f8e6ea, #3d2129);
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  margin: 0; background: var(--grund); color: var(--text);
+  font: 17px/1.45 -apple-system, system-ui, sans-serif;
+  -webkit-text-size-adjust: 100%;
+}
+main {
+  max-width: 560px; margin: 0 auto;
+  padding: calc(env(safe-area-inset-top) + 20px) 16px calc(env(safe-area-inset-bottom) + 150px);
+}
+h1 { font-size: 28px; line-height: 1.2; margin: 0 0 4px; }
+h2 { font-size: 18px; margin: 0 0 4px; }
+p { margin: 0 0 12px; }
+small, .leise { color: var(--leise); font-size: 15px; }
+.karte { background: var(--flaeche); border: 1px solid var(--linie); border-radius: 14px; padding: 16px; margin: 12px 0; }
+.empfohlen { border-color: var(--akzent); }
+.marke { color: var(--akzent); font-size: 14px; font-weight: 600; margin-left: 6px; }
+.hinweis { background: var(--sanft); border-radius: 10px; padding: 10px 12px; margin: 12px 0; font-size: 15px; }
+
+button {
+  font: inherit; color: var(--text); background: transparent; cursor: pointer;
+  border: 1px solid var(--linie); border-radius: 10px; min-height: 44px; padding: 8px 16px;
+  touch-action: manipulation;
+}
+button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px solid var(--akzent); outline-offset: 2px; }
+.haupt { background: var(--akzent); color: var(--auf-akzent); border-color: var(--akzent); font-weight: 600; width: 100%; }
+.schlicht { border-color: transparent; color: var(--leise); width: 100%; }
+.warnung { color: var(--akzent); border-color: var(--akzent); width: 100%; margin-top: 16px; }
+button[aria-pressed="true"] { background: var(--akzent); color: var(--auf-akzent); border-color: var(--akzent); }
+
+label { display: block; color: var(--leise); font-size: 15px; margin: 12px 0; }
+input, textarea {
+  font: inherit; font-size: 17px; color: var(--text); background: var(--grund);
+  border: 1px solid var(--linie); border-radius: 10px; padding: 10px; width: 100%; margin-top: 4px;
+}
+
+.uebung { padding: 0 16px; }
+.uebung:has([aria-expanded="true"]) { padding-bottom: 16px; }
+.kopf {
+  display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%;
+  border: 0; padding: 14px 0; font-weight: 600; text-align: left;
+}
+.kopf small { font-weight: 400; font-variant-numeric: tabular-nums; }
+.erledigt .kopf { color: var(--leise); }
+.vorgabe { font-size: 20px; font-weight: 600; margin-bottom: 4px; }
+.grund { font-size: 15px; }
+.grund.steigern, .grund.wechseln, .grund.entlasten, .grund.senken { color: var(--akzent); }
+.satz { display: flex; align-items: center; gap: 10px; margin: 8px 0; }
+.satz > span { width: 14px; color: var(--leise); }
+.satz label { display: flex; align-items: center; gap: 6px; flex: 1; margin: 0; white-space: nowrap; }
+.satz input { min-width: 0; margin: 0; text-align: center; font-variant-numeric: tabular-nums; }
+.satz button { min-width: 48px; padding: 8px; }
+.beschriftung { color: var(--leise); font-size: 15px; margin: 14px 0 6px; }
+.auswahl { display: flex; flex-wrap: wrap; gap: 8px; }
+.auswahl button { font-size: 15px; padding: 8px 12px; }
+.zeile { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 6px 0; font-size: 15px; }
+.werte { text-align: right; font-variant-numeric: tabular-nums; }
+
+nav {
+  position: fixed; inset: auto 0 0; display: flex; background: var(--flaeche);
+  border-top: 1px solid var(--linie); padding-bottom: env(safe-area-inset-bottom);
+}
+nav button { flex: 1; border: 0; border-radius: 0; min-height: 54px; padding: 0; font-size: 14px; color: var(--leise); }
+nav button[aria-current="page"] { color: var(--akzent); font-weight: 600; }
+#pause {
+  position: fixed; inset: auto 12px calc(env(safe-area-inset-bottom) + 64px); max-width: 536px; margin: 0 auto;
+  display: flex; justify-content: space-between; align-items: center; padding: 6px 6px 6px 16px;
+  background: var(--text); color: var(--grund); border-radius: 14px; font-weight: 600; font-variant-numeric: tabular-nums;
+}
+#pause button { border: 0; color: inherit; font-weight: 400; }
+#pause.um { background: var(--akzent); color: var(--auf-akzent); }
+#meldung {
+  position: fixed; inset: calc(env(safe-area-inset-top) + 12px) 16px auto; max-width: 528px; margin: 0 auto;
+  background: var(--text); color: var(--grund); border-radius: 12px; padding: 12px 16px; text-align: center;
+}
+#meldung:empty { display: none; }
+
+dialog { background: var(--flaeche); color: var(--text); border: 1px solid var(--linie); border-radius: 16px; padding: 20px; width: min(340px, calc(100vw - 32px)); }
+dialog::backdrop { background: rgb(0 0 0 / .5); }

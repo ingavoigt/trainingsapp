@@ -1,0 +1,122 @@
+// Die Trainingslogik. Reine Funktionen ohne Anzeige und Speicher, damit sie testbar bleibt.
+//
+// Ein Eintrag im Verlauf einer Übung:
+//   { datum, soll, vorgabe: {typ, kg}, saetze: [{kg, wdh}], reserve }
+// Reihenfolge: ältester zuerst.
+
+const TAG_MS = 24 * 60 * 60 * 1000;
+const PAUSE_TAGE = 21;
+
+export function runde(kg, schritt) {
+  return Math.max(0, Math.round(Math.round(kg / schritt) * schritt * 100) / 100);
+}
+
+// Arbeitsgewicht = schwerster Satz. Leichtere Sätze danach zählen nicht als "geschafft".
+export function arbeitsgewicht(eintrag) {
+  return Math.max(...eintrag.saetze.map((s) => s.kg));
+}
+
+// Vergleichswert für Fortschritt: geschätztes Maximalgewicht (Epley-Formel), gemittelt über die ersten
+// zwei Sätze. So zählt eine Wiederholung mehr genauso als Fortschritt wie mehr Gewicht, und ein
+// zusätzlicher, ermüdeter dritter Satz sieht nicht wie ein Rückschritt aus.
+export function leistung(eintrag) {
+  const werte = eintrag.saetze.slice(0, 2).map((s) => (s.kg || 1) * (1 + s.wdh / 30));
+  return werte.reduce((a, b) => a + b, 0) / werte.length;
+}
+
+const beste = (eintraege) => Math.max(...eintraege.map(leistung));
+const mittlereWdh = (e) => e.saetze.reduce((a, s) => a + s.wdh, 0) / e.saetze.length;
+
+// Verringern um etwa 7,5 %, mindestens aber um eine Stufe.
+function verringert(kg, schritt) {
+  return Math.min(runde(kg * 0.925, schritt), runde(kg - schritt, schritt));
+}
+
+// Was steht beim nächsten Mal an? Liefert { typ, kg, grund }.
+export function vorschlag(verlauf, uebung, heute) {
+  const { bereich: [min, max], schritt } = uebung;
+  const letzte = verlauf.at(-1);
+
+  if (!letzte) {
+    return {
+      typ: 'start',
+      kg: uebung.start ?? null,
+      grund: `Erstes Mal: Taste dich mit leichten Sätzen heran, bis du ${min}–${max} Wiederholungen schaffst und noch 1–2 übrig hättest.`,
+    };
+  }
+
+  const kg = arbeitsgewicht(letzte);
+
+  const tage = Math.floor((new Date(heute) - new Date(letzte.datum)) / TAG_MS);
+  if (tage > PAUSE_TAGE) {
+    return { typ: 'wiedereinstieg', kg: runde(kg * 0.9, schritt), grund: `${tage} Tage Pause: mit etwa 10 % weniger wieder einsteigen.` };
+  }
+
+  // Nach einer Entlastung geht es mit dem Gewicht von davor weiter.
+  if (letzte.vorgabe.typ === 'entlasten') {
+    const davor = verlauf.at(-2);
+    return { typ: 'halten', kg: davor ? arbeitsgewicht(davor) : kg, grund: 'Entlastung vorbei: zurück zum vorherigen Gewicht.' };
+  }
+
+  const alleOben = letzte.saetze.length >= letzte.soll
+    && letzte.saetze.every((s) => s.kg >= kg && s.wdh >= max);
+  if (alleOben) {
+    return { typ: 'steigern', kg: kg + schritt, grund: `Alle Sätze mit ${max} Wiederholungen geschafft: kleinste Gewichtsstufe mehr.` };
+  }
+
+  const vorletzte = verlauf.at(-2);
+  if (vorletzte && arbeitsgewicht(vorletzte) === kg && mittlereWdh(letzte) < min && mittlereWdh(vorletzte) < min) {
+    return { typ: 'senken', kg: verringert(kg, schritt), grund: `Zweimal unter ${min} Wiederholungen: etwas weniger Gewicht.` };
+  }
+
+  const stagnation = pruefeStagnation(verlauf);
+  if (stagnation === 'entlasten') {
+    return { typ: 'entlasten', kg: runde(kg * 0.9, schritt), grund: 'Seit drei Einheiten kein Fortschritt: einmal etwa 10 % leichter und bewusst nicht ans Limit.' };
+  }
+  if (stagnation === 'wechseln') {
+    return { typ: 'wechseln', kg, grund: 'Auch nach der Entlastung kein Fortschritt: Zeit für eine andere Übung.' };
+  }
+
+  if (letzte.reserve === 3) {
+    return { typ: 'halten', kg, grund: 'Letztes Mal war noch viel Reserve: geh näher ans Limit, bis nur noch 1–2 Wiederholungen übrig sind.' };
+  }
+  return { typ: 'halten', kg, grund: `Gleiches Gewicht: versuch insgesamt eine Wiederholung mehr. Ziel sind ${max} in allen Sätzen.` };
+}
+
+// Verglichen wird nur seit dem letzten bewussten Rückschritt, sonst sähe jede Gewichtsreduktion
+// wie Stagnation aus.
+function pruefeStagnation(verlauf) {
+  const i = verlauf.findLastIndex((e) => ['entlasten', 'senken', 'wiedereinstieg'].includes(e.vorgabe.typ));
+  const nachEntlastung = i > 0 && verlauf[i].vorgabe.typ === 'entlasten';
+
+  if (nachEntlastung) {
+    const danach = verlauf.slice(i + 1);
+    if (danach.length >= 3 && beste(danach.slice(-3)) <= beste(verlauf.slice(0, i + 1).concat(danach.slice(0, -3)))) return 'wechseln';
+    return null;
+  }
+
+  const phase = verlauf.slice(Math.max(i, 0));
+  if (phase.length >= 4 && beste(phase.slice(-3)) <= beste(phase.slice(0, -3))) return 'entlasten';
+  return null;
+}
+
+// Weniger Sätze in den ersten Einheiten.
+export function sollSaetze(geplant, anzahlEinheiten, einstieg) {
+  return anzahlEinheiten < einstieg.einheiten ? Math.max(1, Math.round(geplant * einstieg.anteil)) : geplant;
+}
+
+export function wochenbeginn(datum) {
+  const d = new Date(datum);
+  d.setHours(0, 0, 0, 0);
+  d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); // Montag
+  return d;
+}
+
+// A und B wechseln sich ab. C kommt erst, wenn in der Woche schon zweimal trainiert wurde.
+export function naechsterTag(einheiten, heute) {
+  const montag = wochenbeginn(heute);
+  const dieseWoche = einheiten.filter((e) => new Date(e.datum) >= montag);
+  if (dieseWoche.length === 2 && dieseWoche.every((e) => e.tag !== 'C')) return 'C';
+  const letzte = einheiten.findLast((e) => e.tag !== 'C');
+  return letzte?.tag === 'A' ? 'B' : 'A';
+}

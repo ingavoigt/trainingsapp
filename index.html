@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <!-- Der Browser lässt nur eigene Dateien zu: keine fremden Skripte, kein Senden an andere Server. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; form-action 'none'; base-uri 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#f6f4f1" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#161514" media="(prefers-color-scheme: dark)">
+  <title>Training</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icon-180.png">
+  <link rel="icon" href="icon-180.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main></main>
+  <div id="meldung" role="status"></div>
+  <div id="pause" hidden><span></span><button data-aktion="pause-ende">Schließen</button></div>
+  <dialog id="frage"><form method="dialog"><p></p>
+    <button class="haupt" value="ja"></button><button class="schlicht" value="">Abbrechen</button></form></dialog>
+  <nav>
+    <button data-aktion="ansicht" data-wert="training">Training</button>
+    <button data-aktion="ansicht" data-wert="verlauf">Verlauf</button>
+    <button data-aktion="ansicht" data-wert="mobilitaet">Mobilität</button>
+    <button data-aktion="ansicht" data-wert="daten">Daten</button>
+  </nav>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
