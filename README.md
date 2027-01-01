@@ -1,8 +1,8 @@
 # Trainingsapp
 
-Eine Open-Source-App für möglichst effizientes Training auf wissenschaftlicher Grundlage: **Krafttraining, Cardio und Mobilität** in einer App. Sie schlägt Gewichte und Wiederholungen vor, passt sich deinem Fortschritt an und sagt Bescheid, wenn ein neuer Plan sinnvoll ist.
+Mein privates Spaßprojekt, eine App für möglichst effizientes Training auf wissenschaftlicher Grundlage: **Krafttraining, Cardio und Mobilität**. Sie schlägt Gewichte und Wiederholungen vor, passt sich deinem Fortschritt an und sagt Bescheid, wenn ein neuer Plan sinnvoll ist.
 
-**[App öffnen](https://ingavoigt.github.io/trainingsapp/)** · Oberfläche auf Deutsch · gemacht fürs iPhone · Nutzung auf eigene Verantwortung ([Haftungsausschluss](#haftungsausschluss))
+Open Source zum Selbsthosten · Oberfläche auf Deutsch · gemacht fürs iPhone · [Haftungsausschluss](#haftungsausschluss)
 
 <p align="center">
   <img src="bilder/start.jpg" width="24%" alt="Startseite: Woche komplett, nächste Einheit, Express">
@@ -16,7 +16,7 @@ Eine Open-Source-App für möglichst effizientes Training auf wissenschaftlicher
 
 ## Was die App kann
 
-- **Dein Plan, deine Struktur:** eine oder zehn Einheiten pro Woche, Ganzkörper, Push/Pull/Beine oder Bodybuilding-Split, mit eigenen Übungen, Wiederholungsbereichen und Pausen.
+- **Dein Plan, deine Struktur:** individuell abgestimmt auf deine Ziele, deinen Split und deine Zeit, mit eigenen Übungen, Wiederholungsbereichen und Pausen.
 - **Krafttraining:** führt Satz für Satz durch die Einheit, mit Aufwärmsätzen, Pausentimer und Übungstausch, falls ein Gerät besetzt ist.
 - **Mitdenken:** erhöht, hält oder senkt das Gewicht je nach deinen letzten Einheiten. Stockt eine Übung, folgt erst eine leichtere Einheit, dann ein Übungswechsel.
 - **Startgewichte:** tastet sich bei neuen Übungen mit dir heran. Wer seine Gewichte kennt, trägt sie ein.
@@ -29,19 +29,20 @@ Eine Open-Source-App für möglichst effizientes Training auf wissenschaftlicher
 ## Privacy first
 
 - Plan und Trainingsdaten liegen **nur auf deinem Gerät**. Es gibt kein Konto, kein Tracking und keinen eigenen Server.
-- Die App lädt nur ihre eigenen Dateien und läuft danach auch offline. Beim Laden sieht GitHub als Anbieter der Seite deine IP-Adresse, wie jeder Webserver ([Datenschutzhinweise von GitHub](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement)).
+- Die App lädt nur ihre eigenen Dateien und läuft danach auch offline. Beim Laden sieht der Anbieter, bei dem deine Kopie liegt, deine IP-Adresse, wie jeder Webserver (bei GitHub Pages: [Datenschutzhinweise von GitHub](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement)).
 - Ohne Export gibt es keine Sicherung. Löschst du die App oder ihre Websitedaten, ist der Verlauf weg. Exportiere ihn regelmäßig unter „Daten“.
 - Der Plan entsteht außerhalb der App. Was du dafür einer KI erzählst, verarbeitet deren Anbieter.
 
 ## Loslegen
 
-Du brauchst ein iPhone und eine KI deiner Wahl. Andere Geräte mit aktuellem Browser sollten funktionieren, sind aber nicht getestet.
+Hier gibt es den Code, keine fertig betriebene App. Du brauchst eine eigene Kopie, ein iPhone und eine KI deiner Wahl. Andere Geräte mit aktuellem Browser sollten funktionieren, sind aber nicht getestet.
 
-1. **Plan erstellen:** Kopiere den [Prompt](#prompt-für-deinen-trainingsplan) in deine KI und beantworte ihre Fragen.
-2. **Plan speichern:** Sichere die Antwort als Datei mit der Endung `.json`, zum Beispiel `Trainingsplan_Alex.json`, in „Dateien“ auf dem iPhone.
-3. **App installieren:** Öffne die [App](https://ingavoigt.github.io/trainingsapp/) in Safari, tippe auf „Teilen“ und dann auf „Zum Home-Bildschirm“.
-4. **Plan laden:** Öffne die App vom Home-Bildschirm und wähle die Plan-Datei aus.
-5. **Startgewichte eintragen (optional):** unter „Daten“. Alles andere findet die App beim ersten Training mit dir heraus.
+1. **Eigene Kopie veröffentlichen:** Forke das Repository auf GitHub und wähle unter „Settings → Pages“ den Branch `main`. GitHub zeigt dir dort die Adresse deiner App. Für das, was du veröffentlichst, bist du selbst verantwortlich.
+2. **Plan erstellen:** Kopiere den [Prompt](#prompt-für-deinen-trainingsplan) in deine KI und beantworte ihre Fragen.
+3. **Plan speichern:** Sichere die Antwort als Datei mit der Endung `.json`, zum Beispiel `Trainingsplan_Max.json`, in „Dateien“ auf dem iPhone.
+4. **App installieren:** Öffne deine Adresse in Safari, tippe auf „Teilen“ und dann auf „Zum Home-Bildschirm“.
+5. **Plan laden:** Öffne die App vom Home-Bildschirm und wähle die Plan-Datei aus.
+6. **Startgewichte eintragen (optional):** unter „Daten“. Alles andere findet die App beim ersten Training mit dir heraus.
 
 **Neuer Plan nach dem Check-in:** Exportiere deine Daten, gib sie deiner KI zusammen mit dem Prompt und lade die neue Plan-Datei unter „Daten“. Dein Verlauf bleibt erhalten.
 
@@ -112,7 +113,7 @@ BEISPIEL (nur das Format, nicht der Inhalt)
 {
   "art": "plan",
   "version": 1,
-  "name": "Alex",
+  "name": "Max",
   "stand": "2027-01-01",
   "wochenziel": 4,
   "cardio": 1,
@@ -153,7 +154,7 @@ Diese App ist ein privates Freizeitprojekt. Ich verschenke sie und verdiene nich
 - **Kein medizinischer Rat:** Die App ist für Fitness und Freizeit gedacht, nicht zum Erkennen, Behandeln oder Vorbeugen von Krankheiten oder Verletzungen. Kläre Beschwerden, Vorerkrankungen oder eine Schwangerschaft vor dem Training ärztlich ab.
 - **Bei Schmerzen, Schwindel oder Unwohlsein:** aufhören und ärztlichen Rat holen.
 
-## Selbst hosten und anpassen
+## Anpassen
 
 Kein Build-Schritt, keine Abhängigkeiten, nur HTML, CSS und JavaScript.
 
@@ -162,7 +163,7 @@ git clone https://github.com/ingavoigt/trainingsapp.git
 ```
 
 - **Lokal ansehen:** im Ordner `python3 -m http.server` starten und `http://localhost:8000` öffnen.
-- **Aufs Handy bringen:** Repository forken und unter „Settings → Pages“ den Branch `main` veröffentlichen. Zum Installieren und für den Offline-Betrieb braucht es HTTPS, GitHub Pages liefert das mit.
+- **Anderswo hosten:** Jeder Webspace mit HTTPS reicht, ohne HTTPS gibt es keine Installation und keinen Offline-Betrieb.
 - **Testen:** `npm test` (braucht nur Node.js)
 - **Nach jeder Änderung:** `VERSION` in `sw.js` erhöhen, sonst behalten Handys die alte Fassung. Übungs-IDs nicht umbenennen, daran hängt der Verlauf.
 - **Nie veröffentlichen:** Pläne, Exporte und Gesundheitsangaben gehören nicht ins Repository.
@@ -181,7 +182,7 @@ git clone https://github.com/ingavoigt/trainingsapp.git
 
 ## Ausblick
 
-Der Schwerpunkt liegt aktuell auf umfassender Gesundheit. Offen sind Erweiterungen für konkrete Sportevents, etwa HYROX- oder Marathonvorbereitung. Ideen und Beiträge sind willkommen.
+Der Schwerpunkt liegt aktuell auf allgemeiner Fitness. Offen sind Erweiterungen für konkrete Sportevents, etwa einen Marathon oder Wettkämpfe, die Laufen und Kraft verbinden. Ideen und Beiträge sind willkommen.
 
 ## Lizenz
 

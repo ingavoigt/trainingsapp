@@ -200,7 +200,7 @@ function wiederOeffnen() {
 
 const DATEIFELD = '<input type="file" accept=".json,application/json" data-feld="import" aria-label="Datei auswählen">';
 
-const HINWEIS = `<p class="leise hinweis">Privates Freizeitprojekt, kein medizinischer Rat. Nutzung auf eigene Verantwortung.
+const HINWEIS = `<p class="leise hinweis">Privates Freizeitprojekt für Freunde und Familie, kein medizinischer Rat. Nutzung auf eigene Verantwortung.
   Bei Beschwerden vorher ärztlich abklären, bei Schmerzen aufhören.</p>`;
 
 function ansichtOhnePlan() {
@@ -302,7 +302,7 @@ function ansichtUebung(u, i) {
     ${KURZ[u.vorgabe.typ] ? `<p class="kurz">${KURZ[u.vorgabe.typ]}</p>` : ''}
     ${zusatz === 'info' ? `<p class="leise">${esc(u.vorgabe.grund)}</p><p class="leise">${esc(info.hinweis)}</p>` : ''}
     ${zusatz === 'tausch' ? `<div class="auswahl">${alternativen.map((id) => `<button data-aktion="tauschen" data-i="${i}" data-wert="${id}">${esc(UEBUNGEN[id].name)}</button>`).join('')}</div>` : ''}
-    ${info.maschine ? `<input class="geraet" data-feld="geraet" data-i="${i}" value="${esc(u.geraet)}" placeholder="Gerät, z. B. Nautilus" aria-label="Gerätemodell" autocomplete="off">` : ''}
+    ${info.maschine ? `<input class="geraet" data-feld="geraet" data-i="${i}" value="${esc(u.geraet)}" placeholder="Gerätename (optional)" aria-label="Gerätemodell" autocomplete="off">` : ''}
     ${ansichtSatz(u, i, info)}
   </section>`;
 }
