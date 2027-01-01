@@ -5,7 +5,7 @@ import { vorschlag, aufwaermsaetze, sollSaetze, naechsterTag, wochenbeginn, arbe
 import { staerkerAls, kurven, wochenInFolge, lob } from './fortschritt.js';
 import { testgewicht, ANTWORTEN, nachTestsatz, MAX_TESTSAETZE } from './startwerte.js';
 import { expressPlan, checkinUebungen, checkinStand } from './planung.js';
-import { MOBILITAET, ROUTINE, figur, schritte, dauer } from './mobilitaet.js';
+import { MOBILITAET, routinen, figur, schritte, dauer } from './mobilitaet.js';
 import { laden, sichern, alsDatei, einlesen } from './speicher.js';
 
 let daten = laden();
@@ -15,6 +15,7 @@ let offen = -1;         // Übung im Vordergrund, -1 = keine
 let zusatz = null;      // ausgeklappt unter der Übung: 'info' oder 'tausch'
 let pauseEnde = null;
 let abschluss = null;   // Zusammenfassung direkt nach dem Training
+let mobName = null;     // gewählte Mobilitätsroutine, sonst die erste
 let mob = null;         // laufende Mobilitätsroutine: { liste, nr, halten, ende, rest }
 let cardioInfo = false; // Erklärung zum Cardio-Haken aufgeklappt
 let minuten = null;     // Express-Auswahl offen, mit dieser Dauer
@@ -466,9 +467,17 @@ const KONFETTI = matchMedia('(prefers-reduced-motion: reduce)').matches ? '' : `
       <rect class="farbe${n % 4}" width="7" height="11" rx="1"><animateTransform attributeName="transform" type="rotate" from="0" to="${n % 2 ? 540 : -540}" ${takt}/></rect></g>`;
   }).join('')}</svg>`;
 
+function mobRoutine() {
+  const alle = routinen(daten.plan);
+  return alle[mobName] ?? Object.values(alle)[0];
+}
+
 function ansichtMobilitaet() {
   if (mob) return ansichtRoutine();
-  const start = `<button class="haupt gross" data-aktion="mob-start">Mobilität starten · ${Math.round(dauer(schritte(ROUTINE)) / 60)} min</button>`;
+  const namen = Object.keys(routinen(daten.plan));
+  const wahl = namen.length > 1 ? `<div class="auswahl">${namen.map((n) =>
+    `<button aria-pressed="${routinen(daten.plan)[n] === mobRoutine()}" data-aktion="mob-wahl" data-wert="${esc(n)}">${esc(n)}</button>`).join('')}</div>` : '';
+  const start = `${wahl}<button class="haupt gross" data-aktion="mob-start">Mobilität starten · ${Math.round(dauer(schritte(mobRoutine())) / 60)} min</button>`;
   if (abschluss) {
     const { tag, saetze, staerker, minuten: min } = abschluss;
     return `<section class="karte geschafft">${neu === 'woche' ? KONFETTI : ''}<span class="kreis voll riesig ${frisch('woche')}">✓</span>
@@ -477,7 +486,7 @@ function ansichtMobilitaet() {
         ${staerker.length ? `<p class="kurz">Neue Bestleistung</p><ul class="liste">${staerker.map((id) => `<li>↑ ${esc(UEBUNGEN[id].name)}</li>`).join('')}</ul>` : ''}</section>
       ${start}<button class="schlicht" data-aktion="fertig">Heute ohne</button>`;
   }
-  return `${start}${ROUTINE.map((n) => `<section class="karte vorschau">${figur(n)}<div><h2>${esc(n)}</h2><p class="leise">${esc(MOBILITAET[n].text)}</p></div></section>`).join('')}`;
+  return `${start}${mobRoutine().map(([id]) => `<section class="karte vorschau">${figur(id)}<div><h2>${esc(MOBILITAET[id].name)}</h2><p class="leise">${esc(MOBILITAET[id].text)}</p></div></section>`).join('')}`;
 }
 
 // Läuft von allein durch: kurz einrichten, halten, weiter. Nur mitmachen.
@@ -485,10 +494,10 @@ function ansichtRoutine() {
   const schritt = mob.liste[mob.nr];
   return `<section class="karte routine">
       <p class="leise">${mob.nr + 1} von ${mob.liste.length}</p>
-      ${figur(schritt.name, schritt.gespiegelt)}
-      <h2>${esc(schritt.name)}</h2>
+      ${figur(schritt.id, schritt.gespiegelt)}
+      <h2>${esc(MOBILITAET[schritt.id].name)}</h2>
       <p class="kurz">${esc(schritt.zusatz)}</p>
-      <p class="leise">${esc(MOBILITAET[schritt.name].text)}</p>
+      <p class="leise">${esc(MOBILITAET[schritt.id].text)}</p>
       <p class="beschriftung">${mob.halten ? 'Mitmachen' : 'Einrichten'}</p>
       <p class="ziel" id="mob-zeit">${uhr(mobRest())}</p>
     </section>
@@ -500,7 +509,7 @@ function ansichtRoutine() {
 const mobRest = () => Math.max(0, mob.rest ?? Math.ceil((mob.ende - Date.now()) / 1000));
 
 function mobStarten() {
-  mob = { liste: schritte(ROUTINE), nr: 0, halten: false, ende: 0, rest: null };
+  mob = { liste: schritte(mobRoutine()), nr: 0, halten: false, ende: 0, rest: null };
   mob.ende = Date.now() + mob.liste[0].bereit * 1000;
   abschluss = null;
   bildschirmAn();
@@ -669,6 +678,7 @@ const AKTIONEN = {
     const e = daten.einheiten[i];
     if (await frage(`${titelVon(e.tag)} vom ${datum(e.datum)} endgültig löschen?`, 'Löschen')) daten.einheiten.splice(i, 1);
   },
+  'mob-wahl': ({ wert }) => { mobName = wert; },
   'mob-start': () => { mobStarten(); scrollTo(0, 0); },
   'mob-pause': () => mobPause(),
   'mob-weiter': () => mobWeiter(true),

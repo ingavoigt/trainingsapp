@@ -1,4 +1,5 @@
 import { imKatalog } from './uebungen.js';
+import { MOBILITAET } from './mobilitaet.js';
 
 // Daten liegen nur auf diesem Gerät (localStorage). Backup und Check-in laufen über Export/Import.
 
@@ -87,6 +88,15 @@ export function pruefePlan(plan) {
   const stufeOk = (w) => (Array.isArray(w) ? w.length > 1 && w.every((x, i) => x > 0 && (!i || x > w[i - 1])) : w > 0);
   for (const [name, angaben] of Object.entries(plan.geraete ?? {})) {
     pruefe(Object.values(angaben).every(stufeOk), `Die Gewichtsstufen von „${name}“ sind ungültig.`);
+  }
+  if (plan.mobilitaet !== undefined) {
+    const routinen = Object.entries(plan.mobilitaet ?? {});
+    pruefe(routinen.length, 'Die Angabe „mobilitaet“ ist leer.');
+    for (const [name, liste] of routinen) {
+      pruefe(Array.isArray(liste) && liste.length && liste.every((x) => ganz(x?.[1], 10, 300)), `Mobilität „${name}“ ist ungültig.`);
+      const fremd = liste.find(([id]) => !Object.hasOwn(MOBILITAET, id));
+      pruefe(!fremd, `Mobilitätsübung „${fremd?.[0]}“ ist unbekannt.`);
+    }
   }
   const zusatz = plan.zusatz ?? [];
   pruefe(zusatz.every((t) => Object.hasOwn(plan.tage, t)) && zusatz.length < einheiten.length, 'Die Angabe „zusatz“ ist ungültig.');

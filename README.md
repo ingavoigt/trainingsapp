@@ -23,7 +23,7 @@ Open Source zum Selbsthosten · Oberfläche auf Deutsch · gemacht fürs iPhone 
 - **Mitdenken:** erhöht, hält oder senkt das Gewicht je nach deinen letzten Einheiten. Stockt eine Übung, folgt erst eine leichtere Einheit, dann ein Übungswechsel.
 - **Startgewichte:** tastet sich bei neuen Übungen mit dir heran. Wer seine Gewichte kennt, trägt sie ein.
 - **Express:** Du gibst deine Zeit an, die App stellt daraus das sinnvollste Training zusammen.
-- **Mobilität:** 8 Minuten für den ganzen Körper, ohne Geräte, mit animierten Figuren zum Mitmachen.
+- **Mobilität:** eine oder mehrere eigene Routinen, zugeschnitten auf deine Zeit und deine Schwachstellen, sonst 8 Minuten für den ganzen Körper. Ohne Geräte, mit animierten Figuren zum Mitmachen.
 - **Cardio:** zum Abhaken, so oft pro Woche, wie dein Plan es vorsieht.
 - **Fortschritt:** Wochenziel, Bestleistungen und Kraftkurven.
 - **Check-in:** Kommst du bei mindestens der Hälfte deiner Übungen trotz leichterer Einheit nicht weiter, schlägt die App eine Testeinheit und einen neuen Plan vor. Einen festen Kalender gibt es dafür nicht.
@@ -62,6 +62,7 @@ ABLAUF
    - Verletzungen, Schmerzen, Erkrankungen und ärztlichen Vorgaben
    - Geräten, die ich nutzen kann, und Übungen, die ich nicht mag
    - Gewichten, die ich schon kenne (mit Wiederholungen)
+   - Mobilität: wie viel Zeit ich dafür habe und wie oft, wo ich mich steif fühle, was ich gern können möchte (z. B. tiefe Hocke) und welche Bewegungen wehtun
    - Körpergewicht und Geschlecht (freiwillig, nur zum Schätzen der ersten Testgewichte)
 2. Falls ich dir einen Datenexport der App gebe: Werte zuerst den Verlauf aus (Fortschritt, Stillstand, ausgelassene Übungen, Einheit "Check-in") und frage nur, was daraus nicht hervorgeht. Behalte Übungen, die gut laufen.
 3. Fasse den Plan kurz zusammen und begründe ihn nach aktueller Studienlage. Sage ehrlich, was gut belegt ist und was eine Faustregel ist. Warte auf mein Okay.
@@ -70,7 +71,7 @@ ABLAUF
 Bei Warnzeichen oder ungeklärten Beschwerden: Rate mir zu ärztlicher Abklärung und plane nichts, was sie provozieren könnte.
 
 WAS DIE APP SELBST MACHT
-Gewichtssteigerung, Entlastung, Aufwärmsätze und eine Mobilitätsroutine. Plane Aufteilung, Übungen, Sätze, Wiederholungsbereiche, Pausen und die Anzahl der Cardio-Einheiten.
+Gewichtssteigerung, Entlastung und Aufwärmsätze. Plane Aufteilung, Übungen, Sätze, Wiederholungsbereiche, Pausen, die Anzahl der Cardio-Einheiten und die Mobilität.
 
 REGELN FÜR DEN PLAN
 - Anzahl, Namen, Reihenfolge und Inhalt der Einheiten sind völlig frei. Richte alles nach mir aus, nicht nach dem Beispiel. Passt mein Wunsch nicht zu meinem Stand oder meiner Erholung, sage es und schlage eine Alternative vor, die Entscheidung liegt bei mir.
@@ -96,6 +97,22 @@ Fehlt eine Übung, ergänze sie. Die ID besteht aus Kleinbuchstaben, Ziffern und
 - start: 0 bei Übungen mit Körpergewicht
 Übungen aus dem Katalog kannst du genauso anpassen. Nenne dann nur, was sich ändert, z. B. "beinpresse": { "bereich": [5, 8], "pause": 180 }.
 
+MOBILITÄT (Feld "mobilitaet")
+Stelle mir eine oder mehrere Routinen zusammen, z. B. eine kurze und eine längere. Angeboten werden sie nach dem Krafttraining und jederzeit einzeln. Nur diese Übungen sind möglich, jede hat eine Animation. Mit * läuft jede Seite einzeln:
+- halbkniestand*: Hüftbeuger, seitlicher Rumpf
+- tiefe_hocke: Hüfte, Sprunggelenke
+- sitz_90_90*: Gesäß, Hüftdrehung
+- hund (herabschauender Hund): Waden, hintere Oberschenkel, Schultern
+- aufdrehen* (im Vierfüßlerstand): Drehung der Brustwirbelsäule
+- brust_sinken: Schultern, Streckung der Brustwirbelsäule
+- bein_strecken* (im Liegen): hintere Oberschenkel
+- sprunggelenk*: Sprunggelenk, Knie über die Zehen
+- seitbeuge* (im Sitzen): seitlicher Rumpf
+- arme_ueberkopf (im Liegen): Schultern
+- seitlicher_ausfallschritt*: Innenschenkel
+- katze_kuh: Wirbelsäule beugen und strecken
+Gib pro Übung 10–300 Sekunden an, bei * pro Seite. Üblich sind 30–60. Zum Einrichten kommen 8 Sekunden pro Übung dazu, bei * noch einmal 5. Rechne die Gesamtzeit nach. Lass weg, was mir wehtut.
+
 FELDER
 - art, version: immer "plan" und 1
 - name: wie mich die App begrüßt
@@ -110,6 +127,7 @@ FELDER
 - zusatz: Namen von Einheiten, die erst drankommen, wenn in der Woche alle anderen erledigt sind, sonst []
 - uebungen: eigene oder angepasste Übungen, sonst {}
 - geraete: Gerätemodelle, die ich nutze, mit ihren Gewichtsstufen in kg, z. B. { "Modell X": { "standard": 5, "beinpresse": [5, 12, 19] } }. Eine Zahl ist eine feste Stufe, eine Liste nennt die ersten Gewichte, danach geht es im letzten Abstand weiter. Nur belegte oder abgelesene Werte, sonst {}
+- mobilitaet: pro Routine ein Name und eine Liste aus [Übungs-ID, Sekunden]. Die wichtigste Routine zuerst. Weglassen, wenn die 8-Minuten-Routine der App für den ganzen Körper passt
 - tage: pro Einheit ein Name und eine Liste aus [Übungs-ID, Anzahl Sätze]. Kurze Namen wählen, nicht "Express" oder "Check-in"
 
 BEISPIEL (nur das Format, nicht der Inhalt)
@@ -134,6 +152,9 @@ BEISPIEL (nur das Format, nicht der Inhalt)
   "tage": {
     "Oberkörper": [["rudern", 3], ["brustpresse", 3], ["latzug", 3], ["schulterpresse", 2], ["bizepscurl", 2]],
     "Unterkörper": [["beinpresse", 3], ["splitsquat", 3], ["beinbeuger", 3], ["abduktion", 2]]
+  },
+  "mobilitaet": {
+    "Kurz": [["tiefe_hocke", 60], ["halbkniestand", 40], ["brust_sinken", 45]]
   }
 }
 
@@ -144,9 +165,9 @@ Beginne jetzt mit deiner ersten Frage.
 
 Die App lässt dich nah ans Limit trainieren, mit ein bis zwei Wiederholungen Reserve: In einer großen Auswertung fiel der Muskelaufbau umso größer aus, je näher am Limit trainiert wurde, beim Kraftzuwachs war das nicht eindeutig ([Robinson et al. 2024](https://rke.abertay.ac.uk/en/publications/exploring-the-dose-response-relationship-between-estimated-resist/)). Für wenig Zeit werden vor allem Mehrgelenkübungen und mindestens vier Sätze pro Muskelgruppe und Woche empfohlen ([Iversen et al. 2021](https://pubmed.ncbi.nlm.nih.gov/34125411/)), daran orientiert sich das Express-Training. Übungen bleiben möglichst gleich, weil gezielte Abwechslung helfen kann, häufiges Wechseln aber eher schadet ([Kassiano et al. 2022](https://pubmed.ncbi.nlm.nih.gov/35438660/)).
 
-Aufgewärmt wird direkt an der Übung mit 40 % und 80 % des Gewichts, getestet wurde das bei Bankdrücken und Kniebeuge ([Ribeiro et al. 2020](https://pubmed.ncbi.nlm.nih.gov/32971729/)). Ob allgemeines Aufwärmen davor zusätzlich hilft, ist uneinheitlich ([Übersicht von 2021](https://revistas.rcaap.pt/motricidade/article/view/21143)). Beim Cardio gelten 75 moderate Minuten pro Woche als Einstieg: Schon die Hälfte der üblichen Empfehlung ging in Studien mit einem geringeren Risiko für Herz-Kreislauf-Erkrankungen und frühen Tod einher ([Garcia et al. 2023](https://pubmed.ncbi.nlm.nih.gov/36854652/)). Beim Dehnen steigt der Nutzen bis etwa vier Minuten pro Einheit ([Ingram et al. 2025](https://pubmed.ncbi.nlm.nih.gov/39614059/)), die Mobilitätsroutine mit 40–60 Sekunden pro Position ist also ein Kompromiss.
+Aufgewärmt wird direkt an der Übung mit 40 % und 80 % des Gewichts, getestet wurde das bei Bankdrücken und Kniebeuge ([Ribeiro et al. 2020](https://pubmed.ncbi.nlm.nih.gov/32971729/)). Ob allgemeines Aufwärmen davor zusätzlich hilft, ist uneinheitlich ([Übersicht von 2021](https://revistas.rcaap.pt/motricidade/article/view/21143)). Beim Cardio gelten 75 moderate Minuten pro Woche als Einstieg: Schon die Hälfte der üblichen Empfehlung ging in Studien mit einem geringeren Risiko für Herz-Kreislauf-Erkrankungen und frühen Tod einher ([Garcia et al. 2023](https://pubmed.ncbi.nlm.nih.gov/36854652/)). Beim Dehnen steigt der Nutzen bis etwa vier Minuten pro Einheit ([Ingram et al. 2025](https://pubmed.ncbi.nlm.nih.gov/39614059/)), die Standardroutine mit 40–60 Sekunden pro Position ist also ein Kompromiss.
 
-Nicht alles ist direkt belegt. Faustregeln sind zum Beispiel, wann genau das Gewicht steigt oder sinkt, wie Testgewichte geschätzt werden, wie das Express-Training Übungen auswählt und ab wann ein Check-in fällig ist. Auch die Auswahl der Mobilitätsübungen wurde so nicht in Studien getestet.
+Nicht alles ist direkt belegt. Faustregeln sind zum Beispiel, wann genau das Gewicht steigt oder sinkt, wie Testgewichte geschätzt werden, wie das Express-Training Übungen auswählt und ab wann ein Check-in fällig ist. Auch welche Mobilitätsübung bei welcher Schwachstelle am besten hilft, ist nur teilweise untersucht, die Zuordnung folgt der Anatomie.
 
 ## Haftungsausschluss
 

@@ -7,7 +7,7 @@ import { einlesen } from '../js/speicher.js';
 import { staerkerAls, kurven, wochenInFolge } from '../js/fortschritt.js';
 import { testgewicht, naechstesGewicht, nachTestsatz, MAX_TESTSAETZE, ANTWORTEN } from '../js/startwerte.js';
 import { expressPlan, checkinUebungen, checkinStand } from '../js/planung.js';
-import { MOBILITAET, schritte, dauer } from '../js/mobilitaet.js';
+import { MOBILITAET, routinen, schritte, dauer } from '../js/mobilitaet.js';
 
 const uebung = { bereich: [8, 12], schritt: 2.5, start: 40 };
 
@@ -280,10 +280,12 @@ test('Wochenserie: laufende Woche unterbricht nicht, eine Lücke schon', () => {
 });
 
 test('Mobilität: Schritte vollständig, Figuren passen in Start- und Endstellung zusammen', () => {
-  const liste = schritte(Object.keys(MOBILITAET));
+  const liste = schritte(routinen(null)['Ganzkörper']);
   assert.equal(liste.length, 9);
   assert.ok(dauer(liste) >= 420 && dauer(liste) <= 540);
   for (const m of Object.values(MOBILITAET)) for (const [, von, bis] of m.linien) assert.equal(von.length, bis.length);
+  const eigene = { Kurz: [['hund', 30], ['seitbeuge', 20]] };
+  assert.equal(dauer(schritte(routinen({ mobilitaet: eigene }).Kurz)), 30 + 8 + 20 + 8 + 20 + 5);
 });
 
 test('Umrechnen: im Bereich bleibt das Gewicht, sonst wird es angepasst', () => {
@@ -414,6 +416,10 @@ test('ungültige Angaben im Plan werden mit Begründung abgelehnt', () => {
   assert.throws(mit({ tage: { A: [['rudern', 0]] } }), /ungültig/);
   assert.throws(mit({ tage: { A: [['constructor', 3]] } }), /unbekannt/);
   assert.throws(mit({ zusatz: ['X'] }), /zusatz/);
+  assert.throws(mit({ mobilitaet: {} }), /mobilitaet/);
+  assert.throws(mit({ mobilitaet: { Kurz: [['spagat', 30]] } }), /spagat/);
+  assert.throws(mit({ mobilitaet: { Kurz: [['hund', 5]] } }), /Kurz/);
+  assert.doesNotThrow(mit({ mobilitaet: { Kurz: [['hund', 30]] } }));
   assert.throws(mit({ geraete: { X: { rudern: [5, 5] } } }), /Gewichtsstufen/);
   assert.doesNotThrow(mit({ geraete: { X: {}, Y: { standard: 4.5, rudern: [5, 12] } } }));
   assert.throws(mit({ wochenziel: 0 }), /wochenziel/);
