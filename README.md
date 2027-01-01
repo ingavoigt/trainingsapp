@@ -2,9 +2,9 @@
 
 Eine Open-Source-App für möglichst effizientes Training auf wissenschaftlicher Grundlage: **Krafttraining, Cardio und Mobilität** in einer App. Sie schlägt Gewichte und Wiederholungen vor, passt sich deinem Fortschritt an und sagt Bescheid, wenn ein neuer Plan sinnvoll ist.
 
-**[App öffnen](https://ingavoigt.github.io/trainingsapp/)** · Oberfläche auf Deutsch · gemacht fürs iPhone
+**[App öffnen](https://ingavoigt.github.io/trainingsapp/)** · Oberfläche auf Deutsch · gemacht fürs iPhone · Nutzung auf eigene Verantwortung ([Haftungsausschluss](#haftungsausschluss))
 
-> **100 % gevibe-codet mit [Claude](https://claude.com/claude-code).** Code und wissenschaftliche Recherche sind mit starker Unterstützung durch KI entstanden. Trainingslogik und Quellen wurden nicht von Fachleuten geprüft.
+> **100 % gevibe-codet mit [Claude](https://claude.com/claude-code).** Code und wissenschaftliche Recherche sind mit starker Unterstützung durch KI entstanden.
 
 ## Was die App kann
 
@@ -107,13 +107,20 @@ Beginne jetzt mit deiner ersten Frage.
 | Nah ans Limit, 1–2 Wiederholungen Reserve | Muskelaufbau war in der Auswertung umso größer, je näher am Limit trainiert wurde, Kraftzuwachs nicht eindeutig ([Robinson et al. 2024](https://rke.abertay.ac.uk/en/publications/exploring-the-dose-response-relationship-between-estimated-resist/)) |
 | Express mit wenigen Sätzen und vor allem Mehrgelenkübungen | Empfohlen werden mindestens 4 Sätze pro Muskelgruppe und Woche ([Iversen et al. 2021](https://pubmed.ncbi.nlm.nih.gov/34125411/)) |
 | Übungen nicht ständig wechseln | Gezielte Variation kann helfen, häufiges Wechseln eher schaden ([Kassiano et al. 2022](https://pubmed.ncbi.nlm.nih.gov/35438660/)) |
-| Aufwärmsätze mit 40 % und 80 % | Getestet bei Bankdrücken und Kniebeuge ([Ribeiro et al. 2020](https://pubmed.ncbi.nlm.nih.gov/32971729/)) |
+| Aufwärmen direkt an der Übung mit 40 % und 80 % | Getestet bei Bankdrücken und Kniebeuge ([Ribeiro et al. 2020](https://pubmed.ncbi.nlm.nih.gov/32971729/)). Ob allgemeines Aufwärmen davor zusätzlich hilft, ist uneinheitlich ([Übersicht von 2021](https://revistas.rcaap.pt/motricidade/article/view/21143)) |
 | Cardio ab 75 Minuten moderat pro Woche | Schon die Hälfte der üblichen Empfehlung geht mit einem geringeren Risiko für Herz-Kreislauf-Erkrankungen und frühen Tod einher ([Garcia et al. 2023](https://pubmed.ncbi.nlm.nih.gov/36854652/)) |
 | Mobilität mit 40–60 Sekunden pro Position | Beim Dehnen steigt der Nutzen bis etwa 4 Minuten pro Einheit ([Ingram et al. 2025](https://pubmed.ncbi.nlm.nih.gov/39614059/)). 8 Minuten für den ganzen Körper sind also ein Kompromiss |
 
 **Faustregeln ohne direkten Beleg** sind unter anderem: wann genau das Gewicht steigt oder sinkt, die Schätzung der Testgewichte, die Punktevergabe im Express-Training und die Schwellen für den Check-in. Auch die Auswahl der Mobilitätsübungen wurde so nicht in Studien getestet.
 
-**Kein medizinischer Rat.** Die App ersetzt weder ärztliche Beratung noch Trainerinnen und Trainer. Bei Beschwerden oder Vorerkrankungen vorher abklären.
+## Haftungsausschluss
+
+Diese App ist ein privates Freizeitprojekt. Sie ist nach bestem Wissen und Gewissen entstanden, aus eigener Trainingserfahrung, Recherche und mit KI, aber nicht von Fachleuten aus Sportmedizin oder Trainingswissenschaft.
+
+- **Nutzung auf eigene Verantwortung:** Du entscheidest selbst, welche Übungen und Gewichte du dir zutraust, und trägst die Folgen. Für Verletzungen, Schäden oder Datenverlust wird keine Haftung übernommen, soweit das gesetzlich zulässig ist.
+- **Kein medizinischer Rat:** Die App ersetzt keine ärztliche oder therapeutische Beratung. Kläre Beschwerden, Vorerkrankungen oder eine Schwangerschaft vor dem Training ärztlich ab.
+- **Bei Schmerzen, Schwindel oder Unwohlsein:** aufhören und ärztlichen Rat holen.
+- **Keine Gewähr:** Vorschläge, Berechnungen und Quellenangaben können Fehler enthalten. Das gilt auch für Pläne, die eine KI mit dem Prompt erstellt.
 
 ## Selbst hosten und anpassen
 

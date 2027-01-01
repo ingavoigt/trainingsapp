@@ -104,7 +104,11 @@ function starteMit(tag, liste) {
 }
 
 const expressAuswahl = () => expressPlan({
-  minuten, kandidaten: planUebungen(), einheiten: daten.einheiten, heute: new Date(), pause: daten.plan.pauseSekunden,
+  minuten,
+  kandidaten: planUebungen().map((k) => ({
+    ...k, unbekannt: bekanntesGewicht(k.uebung) === null && !verlaufVon(k.uebung, daten.geraete[k.uebung] ?? '').length,
+  })),
+  einheiten: daten.einheiten, heute: new Date(), pause: daten.plan.pauseSekunden,
   vorrang: daten.plan.vorrang, maxSaetze: sollSaetze(3, daten.einheiten.length, daten.plan.einstieg),
 });
 
@@ -236,12 +240,10 @@ function ansichtStart() {
 }
 
 function ansichtExpress() {
-  const wahl = expressAuswahl();
   return `<section class="karte"><h2>⚡ Express</h2>
     <div class="regler"><button data-aktion="express" data-wert="${Math.max(20, minuten - 5)}" aria-label="Weniger Zeit">−</button>
       <p class="ziel">${minuten} min</p>
       <button data-aktion="express" data-wert="${Math.min(75, minuten + 5)}" aria-label="Mehr Zeit">+</button></div>
-    <ul class="liste">${wahl.map((w) => `<li class="zeile"><span>${esc(UEBUNGEN[w.uebung].name)}</span><small>${w.saetze} ${w.saetze === 1 ? 'Satz' : 'Sätze'}</small></li>`).join('')}</ul>
     <button class="haupt gross" data-aktion="express-start">Starten</button>
     <button class="schlicht" data-aktion="express" data-wert="">Schließen</button></section>`;
 }

@@ -246,7 +246,11 @@ test('Express: mehr Zeit, mehr Sätze, und 40 Minuten decken den ganzen Körper 
   const summe = (m) => express(m).reduce((n, w) => n + w.saetze, 0);
   for (const m of [25, 30, 40, 60]) assert.ok(summe(m + 10) > summe(m), `${m}`);
   assert.equal(gruppen(express(40)).size, 3);
-  assert.ok(express(20).length >= 2);
+  assert.equal(gruppen(express(20, { vorrang: ['hipthrust', 'beinpresse'] })).size, 2);
+  assert.ok(summe(25) <= 6);
+  // Gewichte erst herantasten kostet Zeit
+  const neu = expressPlan({ minuten: 40, kandidaten: kandidaten.map((k) => ({ ...k, unbekannt: true })), einheiten: [], heute: HEUTE, pause: 120 });
+  assert.ok(neu.length < express(40).length);
 });
 
 test('Express: Vorrang kommt aus dem Plan, sonst keiner', () => {

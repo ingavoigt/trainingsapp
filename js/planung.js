@@ -4,14 +4,20 @@ import { UEBUNGEN } from './uebungen.js';
 import { leistung, wochenbeginn } from './regeln.js';
 
 const TAG_MS = 864e5;
-const SATZ = 45;      // Sekunden pro Satz, bei einseitigen Übungen doppelt
-const WECHSEL = 120;   // zum nächsten Gerät gehen und einstellen
-const AUFWAERMSATZ = 60;
+// Zeiten in Sekunden, geschätzt und lieber großzügig
+const SATZ = 45;         // bei einseitigen Übungen doppelt
+const WECHSEL = 180;     // Gerät suchen, freiwerden lassen, einstellen, Gewicht wählen, eintragen
+const AUFWAERMSATZ = 90; // mit Umstecken und kurzer Pause danach
+const TESTSAETZE = 2;    // so viele braucht das Herantasten bei neuen Übungen etwa zusätzlich
 
 const satzzeit = (id) => (UEBUNGEN[id].einseitig ? 2 : 1) * SATZ;
-const zeitFuer = (id, saetze, aufwaermen, pause) => WECHSEL + aufwaermen * AUFWAERMSATZ + saetze * satzzeit(id) + (saetze - 1) * pause;
+// Testsätze ersetzen das Aufwärmen, brauchen aber volle Pausen.
+const zeitFuer = (k, saetze, aufwaermen, pause) => WECHSEL
+  + (k.unbekannt ? TESTSAETZE * (satzzeit(k.uebung) + pause) : aufwaermen * AUFWAERMSATZ)
+  + saetze * satzzeit(k.uebung) + (saetze - 1) * pause;
 
-// kandidaten: [{ geplant, uebung, saetze }] aus allen Trainingstagen, in Reihenfolge des Plans.
+// kandidaten: [{ geplant, uebung, saetze, unbekannt }] aus allen Trainingstagen, in Reihenfolge des Plans.
+// unbekannt: Gewicht muss erst herangetastet werden.
 // Punkte: was diese Woche fehlt und lange her ist zuerst, Mehrgelenkübungen vor Isolation.
 // Was die Plan-Datei unter `vorrang` nennt, bekommt einen Zuschlag. Jede schon gewählte Übung einer
 // Muskelgruppe senkt deren Punkte, so bleibt es ein Ganzkörpertraining.
@@ -45,9 +51,10 @@ export function expressPlan({ minuten, kandidaten, einheiten, heute, pause, vorr
     const k = offen.reduce((a, b) => (wert(b) > wert(a) ? b : a));
     offen = offen.filter((x) => x !== k);
     const aufwaermen = !wahl.length ? 2 : schonDa(k) ? 0 : 1;
-    let saetze = Math.min(vorrang.includes(k.geplant) ? 3 : 2, maxSaetze);
-    if (zeitFuer(k.uebung, saetze, aufwaermen, pause) > rest) saetze = Math.min(2, maxSaetze);
-    const zeit = zeitFuer(k.uebung, saetze, aufwaermen, pause);
+    // Unter 25 Minuten lieber zwei Muskelgruppen als eine mit drei Sätzen.
+    let saetze = Math.min(vorrang.includes(k.geplant) && minuten >= 25 ? 3 : 2, maxSaetze);
+    if (zeitFuer(k, saetze, aufwaermen, pause) > rest) saetze = Math.min(2, maxSaetze);
+    const zeit = zeitFuer(k, saetze, aufwaermen, pause);
     if (zeit > rest) continue;
     rest -= zeit;
     wahl.push({ geplant: k.geplant, uebung: k.uebung, saetze });

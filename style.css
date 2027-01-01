@@ -108,7 +108,7 @@ button.abhaken[aria-pressed="true"] { background: none; color: var(--leise); }
 
 .antworten button { flex: 1 1 28%; min-height: 54px; }
 .regler .ziel { flex: 1; margin: 0; }
-li.zeile, .startwert { align-items: center; }
+.startwert { align-items: center; }
 .startwert input { width: 72px; flex: none; text-align: center; margin: 0; }
 summary + p { margin-top: 10px; }
 
