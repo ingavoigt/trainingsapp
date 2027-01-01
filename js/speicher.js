@@ -1,5 +1,4 @@
 import { UEBUNGEN } from './uebungen.js';
-import { MOBILITAET } from './mobilitaet.js';
 
 // Daten liegen nur auf diesem Gerät (localStorage). Backup und Check-in laufen über Export/Import.
 
@@ -13,6 +12,9 @@ const LEER = {
   ersatz: {},      // geplante uebungId -> dauerhaft gewählte uebungId
   geraete: {},     // uebungId -> zuletzt benutztes Gerätemodell
   ausdauer: [],    // { datum, text }
+  startwerte: {},  // uebungId -> { kg, wdh }, selbst eingetragen
+  planSeit: null,  // wann der Plan geladen wurde
+  checkinSpaeter: null, // bis dahin nicht an den Check-in erinnern
 };
 
 export function laden() {
@@ -40,17 +42,15 @@ export function ausText(text) {
 export function einlesen(text, daten) {
   if (JSON.parse(text)?.art !== 'plan') return { art: 'sicherung', daten: ausText(text) };
   // Dauerhafte Übungswechsel bezogen sich auf den alten Plan.
-  return { art: 'plan', daten: { ...daten, plan: pruefePlan(JSON.parse(text)), ersatz: {} } };
+  return { art: 'plan', daten: { ...daten, plan: pruefePlan(JSON.parse(text)), ersatz: {}, planSeit: new Date().toISOString(), checkinSpaeter: null } };
 }
 
 export function pruefePlan(plan) {
   const vollstaendig = plan.version === 1 && plan.pauseSekunden > 0 && plan.einstieg && plan.startgewichte
-    && plan.tage?.A?.length && plan.tage?.B?.length && plan.tage?.C?.length && Array.isArray(plan.mobilitaet);
+    && plan.tage?.A?.length && plan.tage?.B?.length && plan.tage?.C?.length;
   if (!vollstaendig) throw new Error('Die Plan-Datei ist unvollständig.');
-  const ids = [...Object.values(plan.tage).flat().map(([id]) => id), ...Object.keys(plan.startgewichte)];
+  const ids = [...Object.values(plan.tage).flat().map(([id]) => id), ...Object.keys(plan.startgewichte), ...(plan.vorrang ?? [])];
   const unbekannt = ids.find((id) => !UEBUNGEN[id]);
   if (unbekannt) throw new Error(`Übung „${unbekannt}“ kennt diese App-Version noch nicht.`);
-  const fehlt = plan.mobilitaet.find((m) => !MOBILITAET[m.name]);
-  if (fehlt) throw new Error(`Mobilitätsübung „${fehlt.name}“ kennt diese App-Version noch nicht.`);
   return plan;
 }

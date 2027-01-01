@@ -6,6 +6,8 @@ Web-App fürs iPhone, ohne Build-Schritt und ohne Abhängigkeiten. Trainingsdate
 |---|---|
 | `js/uebungen.js` | Allgemeiner Übungskatalog |
 | `js/regeln.js` | Anpassungslogik, reine Funktionen |
+| `js/startwerte.js` | Startgewichte schätzen und herantasten |
+| `js/planung.js` | Express-Training zusammenstellen, Check-in erkennen |
 | `js/fortschritt.js` | Auswertung für Verlauf und Abschluss, reine Funktionen |
 | `js/mobilitaet.js` | Mobilitätsübungen: Zeiten, Hinweise, animierte Figuren |
 | `js/speicher.js` | Laden, Sichern, Export, Import von Plan und Sicherung |

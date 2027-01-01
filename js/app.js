@@ -1,9 +1,11 @@
 // Anzeige und Bedienung. Ablauf: Aktion ändert `daten`, dann sichern und neu zeichnen.
 
 import { UEBUNGEN } from './uebungen.js';
-import { vorschlag, aufwaermsaetze, sollSaetze, naechsterTag, wochenbeginn } from './regeln.js';
+import { vorschlag, aufwaermsaetze, sollSaetze, naechsterTag, wochenbeginn, arbeitsgewicht, umrechnen } from './regeln.js';
 import { staerkerAls, kurven, wochenInFolge } from './fortschritt.js';
-import { MOBILITAET, figur, schritte, dauer } from './mobilitaet.js';
+import { testgewicht, naechstesGewicht, ANTWORTEN } from './startwerte.js';
+import { expressPlan, checkinUebungen, checkinStand } from './planung.js';
+import { MOBILITAET, ROUTINE, figur, schritte, dauer } from './mobilitaet.js';
 import { laden, sichern, alsDatei, einlesen } from './speicher.js';
 
 let daten = laden();
@@ -14,12 +16,14 @@ let pauseEnde = null;
 let abschluss = null;   // Zusammenfassung direkt nach dem Training
 let mob = null;         // laufende Mobilitätsroutine: { liste, nr, halten, ende, rest }
 let cardioInfo = false; // Erklärung zum Cardio-Haken aufgeklappt
+let minuten = null;     // Express-Auswahl offen, mit dieser Dauer
 let neu = null;         // was gerade abgehakt wurde, bekommt einmalig eine Animation
 
 const $ = (s) => document.querySelector(s);
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const zahl = (n) => String(n).replace('.', ',');
 const alsZahl = (t) => parseFloat(String(t).replace(',', '.'));
+const titelVon = (tag) => (tag.length === 1 ? `Einheit ${tag}` : tag); // sonst 'Express' oder 'Check-in'
 const datum = (d) => new Date(d).toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'numeric' });
 
 // ---------- Logik der laufenden Einheit ----------
@@ -31,17 +35,38 @@ function verlaufVon(uebung, geraet) {
     .map((u) => ({ ...u, datum: e.datum })));
 }
 
+// Selbst eingetragen, aus dem Plan oder 0 bei Körpergewichtsübungen, sonst null.
+function bekanntesGewicht(uebung) {
+  const eigen = daten.startwerte[uebung];
+  if (eigen?.kg >= 0 && eigen.wdh > 0) return umrechnen(eigen.kg, eigen.wdh, UEBUNGEN[uebung]);
+  return daten.plan.startgewichte[uebung] ?? UEBUNGEN[uebung].start ?? null;
+}
+
+function bekannteGewichte() {
+  return Object.keys(UEBUNGEN).map((uebung) => {
+    const letzte = daten.einheiten.flatMap((e) => e.uebungen).findLast((u) => u.uebung === uebung && u.saetze.length);
+    return { uebung, kg: letzte ? arbeitsgewicht(letzte) : bekanntesGewicht(uebung) };
+  }).filter((b) => b.kg);
+}
+
+// Alle Übungen des Plans mit dauerhaftem Ersatz: [{ geplant, uebung, saetze }]
+const planUebungen = () => Object.values(daten.plan.tage).flat()
+  .map(([geplant, saetze]) => ({ geplant, uebung: daten.ersatz[geplant] ?? geplant, saetze }));
+
 function neuerPosten(geplant, uebung, soll, geraet = daten.geraete[uebung] ?? '') {
   const info = UEBUNGEN[uebung];
   const verlauf = verlaufVon(uebung, geraet);
-  const vorgabe = vorschlag(verlauf, { ...info, start: daten.plan.startgewichte[uebung] ?? info.start }, new Date());
+  const vorgabe = vorschlag(verlauf, { ...info, start: bekanntesGewicht(uebung) }, new Date());
+  // Ohne Verlauf und ohne bekanntes Gewicht wird zuerst herangetastet, beginnend bei einer vorsichtigen Schätzung.
+  const test = vorgabe.kg === null ? 'tasten' : null;
+  if (test) vorgabe.kg = testgewicht(uebung, bekannteGewichte(), daten.plan.koerper);
   // Wiederholungen vorbelegen, damit meist ein Tipp genügt: gleiches Gewicht wie letztes Mal, sonst Untergrenze.
   const letzte = verlauf.at(-1)?.saetze ?? [];
   // War noch viel Reserve, gleich zwei mehr vorschlagen.
   const extra = vorgabe.typ === 'mehr' ? 2 : 0;
   const wdh = (j) => (letzte[j]?.kg === vorgabe.kg ? Math.max(letzte[j].wdh, Math.min(letzte[j].wdh + extra, info.bereich[1])) : info.bereich[0]);
   return {
-    geplant, uebung, geraet, soll, vorgabe, reserve: null, aufgewaermt: 0,
+    geplant, uebung, geraet, soll, vorgabe, test, pruefung: daten.aktiv.tag === 'Check-in' && verlauf.length > 0, reserve: null, aufgewaermt: 0,
     saetze: Array.from({ length: soll }, (_, j) => ({ kg: vorgabe.kg, wdh: wdh(j), fertig: false })),
   };
 }
@@ -62,14 +87,44 @@ function freieAlternativen(uebung) {
 }
 
 function starten(tag) {
+  starteMit(tag, daten.plan.tage[tag].map(([geplant, saetze]) => [geplant, sollSaetze(saetze, daten.einheiten.length, daten.plan.einstieg)]));
+}
+
+// liste: [[geplante Übung, Sätze]]
+function starteMit(tag, liste) {
   daten.aktiv = { tag, datum: new Date().toISOString(), uebungen: [], notiz: '' };
-  for (const [geplant, saetze] of daten.plan.tage[tag]) {
+  for (const [geplant, saetze] of liste) {
     const wunsch = daten.ersatz[geplant] ?? geplant;
     const belegt = daten.aktiv.uebungen.some((u) => u.uebung === wunsch);
     const uebung = belegt ? freieAlternativen(wunsch)[0] : wunsch;
-    if (uebung) daten.aktiv.uebungen.push(neuerPosten(geplant, uebung, sollSaetze(saetze, daten.einheiten.length, daten.plan.einstieg)));
+    if (uebung) daten.aktiv.uebungen.push(neuerPosten(geplant, uebung, saetze));
   }
+  minuten = null;
   oeffne(0);
+}
+
+const expressAuswahl = () => expressPlan({
+  minuten, kandidaten: planUebungen(), einheiten: daten.einheiten, heute: new Date(), pause: daten.plan.pauseSekunden,
+  vorrang: daten.plan.vorrang, maxSaetze: sollSaetze(3, daten.einheiten.length, daten.plan.einstieg),
+});
+
+// Ein Satz pro Übung bis ans Limit. Übungen ohne Verlauf werden stattdessen herangetastet.
+function checkinStarten() {
+  starteMit('Check-in', checkinUebungen(daten.plan.tage).map((id) => [id, 1]));
+}
+
+function checkinStatus() {
+  const heute = new Date();
+  const stillstand = planUebungen().filter((k, i, alle) => alle.findIndex((x) => x.uebung === k.uebung) === i)
+    .filter(({ uebung }) => vorschlag(verlaufVon(uebung, daten.geraete[uebung] ?? ''), UEBUNGEN[uebung], heute).typ === 'wechseln').length;
+  return checkinStand({ einheiten: daten.einheiten, planSeit: daten.planSeit ?? daten.plan.stand, stillstand, spaeter: daten.checkinSpaeter, heute });
+}
+
+// Gewicht gefunden: alle Sätze damit vorbelegen.
+function gewichtGefunden(u, kg) {
+  u.test = null;
+  u.vorgabe.kg = kg;
+  for (const s of u.saetze) Object.assign(s, { kg, wdh: UEBUNGEN[u.uebung].bereich[0] });
 }
 
 function oeffne(i) {
@@ -113,7 +168,7 @@ function geraetSetzen(i, name) {
 function beenden() {
   const einheit = daten.aktiv;
   einheit.uebungen = einheit.uebungen
-    .map(({ aufgewaermt, ...u }) => ({ ...u, saetze: u.saetze.filter((s) => s.fertig).map(({ kg, wdh }) => ({ kg, wdh })) }))
+    .map(({ aufgewaermt, test, testNr, ...u }) => ({ ...u, saetze: u.saetze.filter((s) => s.fertig).map(({ kg, wdh }) => ({ kg, wdh })) }))
     .filter((u) => u.saetze.length);
   abschluss = {
     tag: einheit.tag,
@@ -171,14 +226,39 @@ function ansichtWoche() {
 
 function ansichtStart() {
   const empfohlen = naechsterTag(daten.einheiten, new Date());
+  const stand = checkinStatus();
   const andere = Object.keys(daten.plan.tage).filter((t) => t !== empfohlen);
-  return `${ansichtWoche()}
+  return `${ansichtWoche()}${stand ? ansichtCheckin(stand) : ''}
     <section class="karte">
       <h2>Einheit ${esc(empfohlen)}</h2>
       <ul class="liste">${daten.plan.tage[empfohlen].map(([id]) => `<li>${esc(UEBUNGEN[daten.ersatz[id] ?? id].name)}</li>`).join('')}</ul>
       <button class="haupt gross" data-aktion="starten" data-wert="${esc(empfohlen)}">Starten</button>
     </section>
-    <div class="reihe">${andere.map((t) => `<button data-aktion="starten" data-wert="${esc(t)}">Einheit ${esc(t)}</button>`).join('')}</div>`;
+    <div class="reihe">${andere.map((t) => `<button data-aktion="starten" data-wert="${esc(t)}">Einheit ${esc(t)}</button>`).join('')}</div>
+    ${minuten ? ansichtExpress() : '<button class="breit" data-aktion="express" data-wert="40">⚡ Wenig Zeit? Express</button>'}`;
+}
+
+function ansichtExpress() {
+  const wahl = expressAuswahl();
+  return `<section class="karte"><h2>⚡ Express</h2>
+    <div class="regler"><button data-aktion="express" data-wert="${Math.max(20, minuten - 5)}" aria-label="Weniger Zeit">−</button>
+      <p class="ziel">${minuten} min</p>
+      <button data-aktion="express" data-wert="${Math.min(75, minuten + 5)}" aria-label="Mehr Zeit">+</button></div>
+    <ul class="liste">${wahl.map((w) => `<li class="zeile"><span>${esc(UEBUNGEN[w.uebung].name)}</span><small>${w.saetze} ${w.saetze === 1 ? 'Satz' : 'Sätze'}</small></li>`).join('')}</ul>
+    <button class="haupt gross" data-aktion="express-start">Starten</button>
+    <button class="schlicht" data-aktion="express" data-wert="">Schließen</button></section>`;
+}
+
+function ansichtCheckin(stand) {
+  return stand === 'planen'
+    ? `<section class="karte"><h2>Zeit für deinen neuen Plan</h2>
+      <p class="leise">Check-in erledigt. Exportiere deine Daten, daraus entsteht der neue Plan. Danach lädst du ihn unter „Daten“.</p>
+      <button class="haupt" data-aktion="export">Exportieren</button>
+      <button class="schlicht" data-aktion="plan-behalten">Plan behalten</button></section>`
+    : `<section class="karte"><h2>Check-in fällig</h2>
+      <p class="leise">Du bist weiter als dein Plan. Teste einmal deinen Stand, dann gibt es einen neuen.</p>
+      <button class="haupt" data-aktion="checkin">Check-in starten</button>
+      <button class="schlicht" data-aktion="checkin-spaeter">In zwei Wochen erinnern</button></section>`;
 }
 
 // Der Weg durchs Training: feste Reihenfolge, erledigte Übungen füllen die Linie von oben nach unten.
@@ -229,6 +309,26 @@ function ansichtSatz(u, i, info) {
       <button class="schlicht" data-aktion="satz-mehr" data-i="${i}">+ Satz</button>`;
   }
 
+  const regler = (feld, j, wert, einheit, modus) => `<div class="regler">
+      <button data-aktion="stufe" data-feld="${feld}" data-i="${i}" data-j="${j}" data-wert="-1" aria-label="${einheit} weniger">−</button>
+      <label><input inputmode="${modus}" data-feld="${feld}" data-i="${i}" data-j="${j}" value="${wert}" placeholder="–" aria-label="${einheit}"><small>${einheit}</small></label>
+      <button data-aktion="stufe" data-feld="${feld}" data-i="${i}" data-j="${j}" data-wert="1" aria-label="${einheit} mehr">+</button></div>`;
+  const beide = (j) => regler('kg', j, u.saetze[j].kg === null ? '' : zahl(u.saetze[j].kg), 'kg', 'decimal')
+    + regler('wdh', j, u.saetze[j].wdh ?? '', 'Wdh.', 'numeric');
+
+  if (u.test === 'tasten') {
+    return `<p class="schritt">Testsatz ${u.testNr ?? 1} <small>${info.bereich[0]} Wiederholungen</small></p>
+      ${regler('kg', 0, u.saetze[0].kg === null ? '' : zahl(u.saetze[0].kg), 'kg', 'decimal')}
+      <p class="schritt">Wie viele hättest du noch geschafft?</p>
+      <div class="auswahl antworten">${ANTWORTEN.map((a, n) => `<button data-aktion="test-antwort" data-i="${i}" data-wert="${n}">${a.text}</button>`).join('')}</div>
+      <button class="schlicht" data-aktion="test-art" data-i="${i}" data-wert="kenne">Ich kenne mein Gewicht</button>`;
+  }
+  if (u.test === 'kenne') {
+    return `<p class="schritt">Was schaffst du gerade?</p>${beide(0)}
+      <button class="haupt gross" data-aktion="test-kenne" data-i="${i}">Übernehmen</button>
+      <button class="schlicht" data-aktion="test-art" data-i="${i}" data-wert="tasten">Lieber herantasten</button>`;
+  }
+
   const warm = aufwaermenFuer(u);
   const nr = u.aufgewaermt ?? 0;
   if (nr < warm.length) {
@@ -240,14 +340,9 @@ function ansichtSatz(u, i, info) {
   }
 
   const j = u.saetze.findIndex((s) => !s.fertig);
-  const s = u.saetze[j];
-  const regler = (feld, wert, einheit, modus) => `<div class="regler">
-      <button data-aktion="stufe" data-feld="${feld}" data-i="${i}" data-j="${j}" data-wert="-1" aria-label="${einheit} weniger">−</button>
-      <label><input inputmode="${modus}" data-feld="${feld}" data-i="${i}" data-j="${j}" value="${wert}" placeholder="–" aria-label="${einheit}"><small>${einheit}</small></label>
-      <button data-aktion="stufe" data-feld="${feld}" data-i="${i}" data-j="${j}" data-wert="1" aria-label="${einheit} mehr">+</button></div>`;
-  return `${erledigt}<p class="schritt">Satz ${j + 1} von ${u.saetze.length} <small>Ziel ${info.bereich.join('–')}</small></p>
-    ${regler('kg', s.kg === null ? '' : zahl(s.kg), 'kg', 'decimal')}
-    ${regler('wdh', s.wdh ?? '', 'Wdh.', 'numeric')}
+  return `${erledigt}<p class="schritt">${u.pruefung ? 'So viele saubere Wiederholungen wie möglich'
+    : `Satz ${j + 1} von ${u.saetze.length} <small>Ziel ${info.bereich.join('–')}</small>`}</p>
+    ${beide(j)}
     <button class="haupt gross" data-aktion="satz" data-i="${i}" data-j="${j}">✓ Fertig</button>`;
 }
 
@@ -273,7 +368,7 @@ function ansichtVerlauf() {
         ${linie(k.werte)}<strong class="werte">+${k.prozent} %</strong></div>`).join('')
         + '<small>Dein Bestwert seit dem ersten Mal, geschätzt aus Gewicht und Wiederholungen</small>'
         : '<p class="leise">Sobald deine geschätzte Kraft steigt, erscheint hier deine Kurve.</p>'}</section>
-    ${einheiten.map((e, i) => `<details class="karte"><summary><span>Einheit ${esc(e.tag)}</span><small>${datum(e.datum)}</small></summary>
+    ${einheiten.map((e, i) => `<details class="karte"><summary><span>${esc(titelVon(e.tag))}</span><small>${datum(e.datum)}</small></summary>
       ${e.uebungen.map((u) => `<div class="zeile"><span>${esc(UEBUNGEN[u.uebung]?.name ?? u.uebung)}${u.geraet ? `<br><small>${esc(u.geraet)}</small>` : ''}</span>
         <span class="werte">${u.saetze.map((s) => `${zahl(s.kg)} × ${s.wdh}`).join('<br>')}</span></div>`).join('')}
       ${e.notiz ? `<p class="leise">„${esc(e.notiz)}“</p>` : ''}
@@ -285,16 +380,15 @@ const uhr = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 
 function ansichtMobilitaet() {
   if (mob) return ansichtRoutine();
-  const namen = daten.plan.mobilitaet.map((m) => m.name);
-  const start = `<button class="haupt gross" data-aktion="mob-start">Mobilität starten · ${Math.round(dauer(schritte(namen)) / 60)} min</button>`;
+  const start = `<button class="haupt gross" data-aktion="mob-start">Mobilität starten · ${Math.round(dauer(schritte(ROUTINE)) / 60)} min</button>`;
   if (abschluss) {
     const { tag, saetze, staerker } = abschluss;
     return `<section class="karte geschafft"><span class="kreis voll riesig ${frisch('woche')}">✓</span>
-        <h2>Einheit ${esc(tag)} geschafft!</h2><p class="leise">${saetze} ${saetze === 1 ? 'Satz' : 'Sätze'}</p>
+        <h2>${esc(titelVon(tag))} geschafft!</h2><p class="leise">${saetze} ${saetze === 1 ? 'Satz' : 'Sätze'}</p>
         ${staerker.length ? `<p class="kurz">Neue Bestleistung</p><ul class="liste">${staerker.map((id) => `<li>↑ ${esc(UEBUNGEN[id].name)}</li>`).join('')}</ul>` : ''}</section>
       ${start}<button class="schlicht" data-aktion="fertig">Heute ohne</button>`;
   }
-  return `${start}${namen.map((n) => `<section class="karte vorschau">${figur(n)}<div><h2>${esc(n)}</h2><p class="leise">${esc(MOBILITAET[n].text)}</p></div></section>`).join('')}`;
+  return `${start}${ROUTINE.map((n) => `<section class="karte vorschau">${figur(n)}<div><h2>${esc(n)}</h2><p class="leise">${esc(MOBILITAET[n].text)}</p></div></section>`).join('')}`;
 }
 
 // Läuft von allein durch: kurz einrichten, halten, weiter. Nur mitmachen.
@@ -306,7 +400,7 @@ function ansichtRoutine() {
       <h2>${esc(schritt.name)}</h2>
       <p class="kurz">${esc(schritt.zusatz)}</p>
       <p class="leise">${esc(MOBILITAET[schritt.name].text)}</p>
-      <p class="beschriftung">${mob.halten ? 'Halten' : 'Einrichten'}</p>
+      <p class="beschriftung">${mob.halten ? 'Mitmachen' : 'Einrichten'}</p>
       <p class="ziel" id="mob-zeit">${uhr(mobRest())}</p>
     </section>
     <div class="reihe"><button class="gross" data-aktion="mob-pause">${mob.rest === null ? 'Pause' : 'Weiter'}</button>
@@ -317,7 +411,7 @@ function ansichtRoutine() {
 const mobRest = () => Math.max(0, mob.rest ?? Math.ceil((mob.ende - Date.now()) / 1000));
 
 function mobStarten() {
-  mob = { liste: schritte(daten.plan.mobilitaet.map((m) => m.name)), nr: 0, halten: false, ende: 0, rest: null };
+  mob = { liste: schritte(ROUTINE), nr: 0, halten: false, ende: 0, rest: null };
   mob.ende = Date.now() + mob.liste[0].bereit * 1000;
   abschluss = null;
   bildschirmAn();
@@ -355,11 +449,24 @@ async function bildschirmAn() {
   try { wachhalter = await navigator.wakeLock?.request('screen'); } catch { wachhalter = null; }
 }
 
+// Für alle, die ihre Gewichte schon kennen: einmal eintragen statt herantasten.
+function ansichtStartwerte() {
+  const offene = [...new Set(planUebungen().map((k) => k.uebung))]
+    .filter((id) => !daten.einheiten.some((e) => e.uebungen.some((u) => u.uebung === id)));
+  if (!offene.length) return '';
+  const feld = (id, name, modus, text) => `<input inputmode="${modus}" data-feld="start-${name}" data-uebung="${id}" value="${esc(zahl(daten.startwerte[id]?.[name] ?? ''))}" placeholder="${text}" aria-label="${esc(UEBUNGEN[id].name)}, ${text}">`;
+  return `<details class="karte"><summary>Startgewichte eintragen</summary>
+    <p class="leise">Nur was du kennst. Den Rest findet die App mit dir beim ersten Training.</p>
+    ${offene.map((id) => `<div class="zeile startwert"><span>${esc(UEBUNGEN[id].name)}</span>${feld(id, 'kg', 'decimal', 'kg')}${feld(id, 'wdh', 'numeric', 'Wdh.')}</div>`).join('')}</details>`;
+}
+
 function ansichtDaten() {
   return `
     <section class="karte"><h2>Sichern und Check-in</h2>
       <p class="leise">Die Daten liegen nur auf diesem Handy. Am besten wöchentlich exportieren.</p>
-      <button class="haupt" data-aktion="export">Exportieren</button></section>
+      <button class="haupt" data-aktion="export">Exportieren</button>
+      ${daten.aktiv ? '' : '<button class="breit" data-aktion="checkin">Check-in-Training starten</button>'}</section>
+    ${ansichtStartwerte()}
     <section class="karte"><h2>Datei laden</h2>
       <p class="leise">Neuer Plan: Verlauf bleibt. Sicherung: ersetzt alles.</p>
       ${DATEIFELD}</section>`;
@@ -368,7 +475,7 @@ function ansichtDaten() {
 function zeichnen() {
   const aktiv = daten.aktiv;
   const ansichten = {
-    training: [aktiv ? `Einheit ${aktiv.tag}` : `Hallo ${daten.plan?.name}`, aktiv ? ansichtEinheit : ansichtStart],
+    training: [aktiv ? titelVon(aktiv.tag) : `Hallo ${daten.plan?.name}`, aktiv ? ansichtEinheit : ansichtStart],
     verlauf: ['Verlauf', ansichtVerlauf], mobilitaet: ['Mobilität', ansichtMobilitaet], daten: ['Daten', ansichtDaten],
   };
   const [titel, inhalt] = daten.plan ? ansichten[ansicht] : ['Willkommen', ansichtOhnePlan];
@@ -395,6 +502,38 @@ function zurUebung() {
 const AKTIONEN = {
   ansicht: ({ wert }) => { ansicht = wert; abschluss = null; scrollTo(0, 0); },
   starten: ({ wert }) => { starten(wert); scrollTo(0, 0); },
+  express: ({ wert }) => { minuten = Number(wert) || null; },
+  'express-start': () => {
+    starteMit('Express', expressAuswahl().map((w) => [w.geplant, w.saetze]));
+    scrollTo(0, 0);
+  },
+  checkin: () => { checkinStarten(); ansicht = 'training'; scrollTo(0, 0); },
+  'checkin-spaeter': () => { daten.checkinSpaeter = new Date(Date.now() + 14 * 864e5).toISOString(); },
+  'plan-behalten': () => { daten.planSeit = new Date().toISOString(); },
+  'test-art': ({ i, wert }) => { daten.aktiv.uebungen[i].test = wert; },
+  'test-kenne': ({ i }) => {
+    const u = daten.aktiv.uebungen[i];
+    const { kg, wdh } = u.saetze[0];
+    if (kg === null || !(wdh > 0)) { melden('Gewicht und Wiederholungen eintragen'); return; }
+    gewichtGefunden(u, umrechnen(kg, wdh, UEBUNGEN[u.uebung]));
+  },
+  'test-antwort': ({ i, wert }) => {
+    const u = daten.aktiv.uebungen[i];
+    const info = UEBUNGEN[u.uebung];
+    const antwort = ANTWORTEN[wert];
+    const { kg } = u.saetze[0];
+    if (kg === null) { melden('Gewicht eintragen'); return; }
+    const neuesGewicht = naechstesGewicht(kg, antwort, info.schritt);
+    pauseEnde = Date.now() + daten.plan.pauseSekunden * 1000;
+    if (antwort.weiter) {
+      u.saetze[0].kg = neuesGewicht;
+      u.testNr = (u.testNr ?? 1) + 1;
+      return;
+    }
+    gewichtGefunden(u, neuesGewicht);
+    u.aufgewaermt = 2; // die Testsätze waren das Aufwärmen
+    if (antwort.faktor === 1) u.saetze[0].fertig = true; // hat gepasst und zählt schon als Arbeitssatz
+  },
   oeffnen: ({ i }) => { oeffne(i); },
   zusatz: ({ wert }) => { zusatz = zusatz === wert ? null : wert; },
   warm: ({ i }) => { const u = daten.aktiv.uebungen[i]; u.aufgewaermt = (u.aufgewaermt ?? 0) + 1; },
@@ -416,6 +555,7 @@ const AKTIONEN = {
     // Der eben geschaffte Satz ist die beste Vorbelegung für die noch offenen.
     for (const rest of u.saetze.slice(j + 1)) if (!rest.fertig) Object.assign(rest, { kg: s.kg, wdh: s.wdh });
     pauseEnde = Date.now() + daten.plan.pauseSekunden * 1000;
+    if (u.pruefung) { u.reserve = 0; weiter(); neu = `uebung${i}`; } // war schon bis ans Limit, keine Frage nötig
   },
   'satz-zurueck': ({ i, j }) => { daten.aktiv.uebungen[i].saetze[j].fertig = false; },
   reserve: ({ i, wert }) => { daten.aktiv.uebungen[i].reserve = Number(wert); weiter(); neu = `uebung${i}`; },
@@ -436,7 +576,7 @@ const AKTIONEN = {
   },
   'einheit-loeschen': async ({ i }) => {
     const e = daten.einheiten[i];
-    if (await frage(`Einheit ${e.tag} vom ${datum(e.datum)} endgültig löschen?`, 'Löschen')) daten.einheiten.splice(i, 1);
+    if (await frage(`${titelVon(e.tag)} vom ${datum(e.datum)} endgültig löschen?`, 'Löschen')) daten.einheiten.splice(i, 1);
   },
   'mob-start': () => { mobStarten(); scrollTo(0, 0); },
   'mob-pause': () => mobPause(),
@@ -460,17 +600,21 @@ document.addEventListener('click', async (ev) => {
   const el = ev.target.closest('[data-aktion]');
   if (!el) return;
   const { aktion, wert, feld, i, j } = el.dataset;
+  const vorher = offen;
   await AKTIONEN[aktion]({ wert, feld, i: Number(i), j: Number(j) });
   sichern(daten);
   zeichnen();
   zeigePause();
-  if (['oeffnen', 'reserve', 'tauschen'].includes(aktion)) zurUebung();
+  if (['oeffnen', 'reserve', 'tauschen'].includes(aktion) || (aktion === 'satz' && offen !== vorher)) zurUebung();
 });
 
 // Eingaben sofort sichern, aber nicht neu zeichnen, sonst verliert das Feld den Fokus.
 document.addEventListener('input', (ev) => {
-  const { feld, i, j } = ev.target.dataset;
-  if (feld === 'notiz') daten.aktiv.notiz = ev.target.value;
+  const { feld, i, j, uebung } = ev.target.dataset;
+  if (feld?.startsWith('start-')) {
+    const n = alsZahl(ev.target.value);
+    daten.startwerte[uebung] = { ...daten.startwerte[uebung], [feld.slice(6)]: Number.isNaN(n) ? null : n };
+  } else if (feld === 'notiz') daten.aktiv.notiz = ev.target.value;
   else if (feld === 'kg' || feld === 'wdh') {
     const n = feld === 'kg' ? alsZahl(ev.target.value) : parseInt(ev.target.value, 10);
     daten.aktiv.uebungen[i].saetze[j][feld] = Number.isNaN(n) ? null : n;

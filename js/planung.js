@@ -1,0 +1,77 @@
+// Stellt Express-Trainings zusammen und erkennt, wann ein Check-in ansteht. Reine Funktionen.
+
+import { UEBUNGEN } from './uebungen.js';
+import { wochenbeginn } from './regeln.js';
+
+const TAG_MS = 864e5;
+const SATZ = 45;      // Sekunden pro Satz, bei einseitigen Übungen doppelt
+const WECHSEL = 120;   // zum nächsten Gerät gehen und einstellen
+const AUFWAERMSATZ = 60;
+
+const satzzeit = (id) => (UEBUNGEN[id].einseitig ? 2 : 1) * SATZ;
+const zeitFuer = (id, saetze, aufwaermen, pause) => WECHSEL + aufwaermen * AUFWAERMSATZ + saetze * satzzeit(id) + (saetze - 1) * pause;
+
+// kandidaten: [{ geplant, uebung, saetze }] aus allen Trainingstagen, in Reihenfolge des Plans.
+// Punkte: was diese Woche fehlt und lange her ist zuerst, Mehrgelenkübungen vor Isolation.
+// Was die Plan-Datei unter `vorrang` nennt, bekommt einen Zuschlag. Jede schon gewählte Übung einer
+// Muskelgruppe senkt deren Punkte, so bleibt es ein Ganzkörpertraining.
+// Gespart wird an Übungen und Sätzen, nicht an Gewicht oder Pausen.
+export function expressPlan({ minuten, kandidaten, einheiten, heute, pause, vorrang = [], maxSaetze = 3 }) {
+  const gruppe = (id) => UEBUNGEN[id].gruppe;
+  const tageSeit = (passt) => {
+    const letzte = einheiten.findLast((e) => e.uebungen.some((u) => UEBUNGEN[u.uebung] && passt(u.uebung)));
+    return letzte ? (new Date(heute) - new Date(letzte.datum)) / TAG_MS : Infinity;
+  };
+  const montag = wochenbeginn(heute);
+  const gemacht = einheiten.filter((e) => new Date(e.datum) >= montag).flatMap((e) => e.uebungen);
+  const fehlt = (g) => {
+    const soll = kandidaten.filter((k) => gruppe(k.uebung) === g).reduce((n, k) => n + k.saetze, 0);
+    const ist = gemacht.filter((u) => UEBUNGEN[u.uebung]?.gruppe === g).reduce((n, u) => n + u.saetze.length, 0);
+    return Math.max(0, 1 - ist / soll);
+  };
+  const punkte = (k) => fehlt(gruppe(k.uebung))
+    + Math.min(tageSeit((id) => id === k.uebung), 7) / 7
+    + (vorrang.includes(k.geplant) ? 1 : 0)
+    - (UEBUNGEN[k.uebung].isolation ? 0.5 : 0)
+    - (tageSeit((id) => gruppe(id) === gruppe(k.uebung)) < 1.5 ? 1 : 0);
+
+  let offen = kandidaten.filter((k, i) => kandidaten.findIndex((x) => x.uebung === k.uebung) === i)
+    .map((k) => ({ ...k, punkte: punkte(k) }));
+  const wahl = [];
+  let rest = minuten * 60;
+  while (offen.length) {
+    const schonDa = (k) => wahl.filter((w) => gruppe(w.uebung) === gruppe(k.uebung)).length;
+    const wert = (k) => k.punkte - 1.25 * schonDa(k); // mehr als der Zuschlag, damit zuerst jede Gruppe drankommt
+    const k = offen.reduce((a, b) => (wert(b) > wert(a) ? b : a));
+    offen = offen.filter((x) => x !== k);
+    const aufwaermen = !wahl.length ? 2 : schonDa(k) ? 0 : 1;
+    let saetze = Math.min(vorrang.includes(k.geplant) ? 3 : 2, maxSaetze);
+    if (zeitFuer(k.uebung, saetze, aufwaermen, pause) > rest) saetze = Math.min(2, maxSaetze);
+    const zeit = zeitFuer(k.uebung, saetze, aufwaermen, pause);
+    if (zeit > rest) continue;
+    rest -= zeit;
+    wahl.push({ geplant: k.geplant, uebung: k.uebung, saetze });
+  }
+  for (const w of wahl) {
+    const mehr = satzzeit(w.uebung) + pause;
+    if (w.saetze < maxSaetze && rest >= mehr) { w.saetze += 1; rest -= mehr; }
+  }
+  return wahl;
+}
+
+// Erste Übung jeder Muskelgruppe an Tag A und B: Daran lässt sich der Stand gut ablesen.
+export function checkinUebungen(tage) {
+  return ['A', 'B'].flatMap((t) => tage[t].map(([id]) => id)
+    .filter((id, i, alle) => alle.findIndex((x) => UEBUNGEN[x].gruppe === UEBUNGEN[id].gruppe) === i))
+    .filter((id, i, alle) => alle.indexOf(id) === i);
+}
+
+// 'planen': Check-in gemacht, neuer Plan fehlt noch. 'faellig': acht Wochen mit dem Plan trainiert
+// oder mehrere Übungen stecken fest. Die acht Wochen sind eine Faustregel. Sonst null.
+export function checkinStand({ einheiten, planSeit, stillstand, spaeter, heute }) {
+  const seit = einheiten.filter((e) => new Date(e.datum) >= new Date(planSeit));
+  if (seit.some((e) => e.tag === 'Check-in')) return 'planen';
+  if (spaeter && new Date(heute) < new Date(spaeter)) return null;
+  const wochen = (new Date(heute) - new Date(planSeit)) / (7 * TAG_MS);
+  return stillstand >= 2 || (wochen >= 8 && seit.length >= 12) ? 'faellig' : null;
+}

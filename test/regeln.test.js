@@ -1,9 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { vorschlag, sollSaetze, naechsterTag, runde, aufwaermsaetze } from '../js/regeln.js';
+import { vorschlag, sollSaetze, naechsterTag, runde, umrechnen, aufwaermsaetze } from '../js/regeln.js';
 import { UEBUNGEN } from '../js/uebungen.js';
 import { einlesen } from '../js/speicher.js';
 import { staerkerAls, kurven, wochenInFolge } from '../js/fortschritt.js';
+import { testgewicht, naechstesGewicht, ANTWORTEN } from '../js/startwerte.js';
+import { expressPlan, checkinUebungen, checkinStand } from '../js/planung.js';
 import { MOBILITAET, schritte, dauer } from '../js/mobilitaet.js';
 
 const uebung = { bereich: [8, 12], schritt: 2.5, start: 40 };
@@ -152,7 +154,7 @@ test('Übungskatalog ist vollständig', () => {
 
 const plan = {
   art: 'plan', version: 1, name: 'Test', pauseSekunden: 90, einstieg: { einheiten: 0, anteil: 1 }, startgewichte: {},
-  tage: { A: [['rudern', 3]], B: [['latzug', 3]], C: [['rudern', 2]] }, mobilitaet: [],
+  tage: { A: [['rudern', 3]], B: [['latzug', 3]], C: [['rudern', 2]] },
 };
 
 test('neuer Plan lässt den Verlauf unberührt', () => {
@@ -202,7 +204,73 @@ test('Wochenserie: laufende Woche unterbricht nicht, eine Lücke schon', () => {
 
 test('Mobilität: Schritte vollständig, Figuren passen in Start- und Endstellung zusammen', () => {
   const liste = schritte(Object.keys(MOBILITAET));
-  assert.equal(liste.length, 10);
+  assert.equal(liste.length, 9);
   assert.ok(dauer(liste) >= 420 && dauer(liste) <= 540);
   for (const m of Object.values(MOBILITAET)) for (const [, von, bis] of m.linien) assert.equal(von.length, bis.length);
+});
+
+test('Umrechnen: im Bereich bleibt das Gewicht, sonst wird es angepasst', () => {
+  assert.equal(umrechnen(40, 10, uebung), 40);
+  assert.equal(umrechnen(40, 20, uebung), 47.5);
+  assert.equal(umrechnen(40, 5, uebung), 32.5);
+});
+
+test('Nach dem Check-in: Gewicht aus dem Ergebnis, danach zählt Stagnation neu', () => {
+  const v = regel([40, [18], 'halten', { pruefung: true }]);
+  assert.deepEqual([v.typ, v.kg], ['steigern', 47.5]);
+  const nachher = regel([40, [16], 'halten', { pruefung: true }], [40, [10, 10]], [40, [10, 10]], [40, [10, 11]]);
+  assert.equal(nachher.typ, 'halten');
+});
+
+test('Testgewicht: bekannte Übungen derselben Gruppe vor Körperdaten, ohne beides offen', () => {
+  const k = { kg: 80, geschlecht: 'm' };
+  assert.equal(testgewicht('latzug', [], k), 30); // 80 * 0,6 * 0,6
+  assert.equal(testgewicht('latzug', [{ uebung: 'rudern', kg: 60 }], k), 42.5);
+  assert.equal(testgewicht('latzug', [{ uebung: 'beinpresse', kg: 200 }], k), 30);
+  assert.equal(testgewicht('latzug', [], undefined), null);
+});
+
+test('Herantasten ändert das Gewicht immer um mindestens eine Stufe in die richtige Richtung', () => {
+  for (const a of ANTWORTEN) for (const kg of [5, 20, 100]) {
+    assert.equal(Math.sign(naechstesGewicht(kg, a, 5) - kg), Math.sign(a.faktor - 1), `${a.text} ${kg}`);
+  }
+});
+
+const kandidaten = [['hipthrust', 3], ['beinpresse', 3], ['rudern', 3], ['brustpresse', 2], ['abduktion', 2], ['splitsquat', 3], ['latzug', 3], ['schulterpresse', 2]]
+  .map(([id, saetze]) => ({ geplant: id, uebung: id, saetze }));
+const express = (minuten, extra = {}) => expressPlan({ minuten, kandidaten, einheiten: [], heute: HEUTE, pause: 120, ...extra });
+const gruppen = (w) => new Set(w.map((x) => UEBUNGEN[x.uebung].gruppe));
+
+test('Express: mehr Zeit, mehr Sätze, und 40 Minuten decken den ganzen Körper ab', () => {
+  const summe = (m) => express(m).reduce((n, w) => n + w.saetze, 0);
+  for (const m of [25, 30, 40, 60]) assert.ok(summe(m + 10) > summe(m), `${m}`);
+  assert.equal(gruppen(express(40)).size, 3);
+  assert.ok(express(20).length >= 2);
+});
+
+test('Express: Vorrang kommt aus dem Plan, sonst keiner', () => {
+  assert.equal(express(40, { vorrang: ['latzug'] })[0].uebung, 'latzug');
+  assert.equal(express(40, { vorrang: ['latzug'] })[0].saetze, 3);
+});
+
+test('Express: gestern trainierte Muskelgruppen kommen später', () => {
+  const einheiten = [{ tag: 'A', datum: new Date(HEUTE - 864e5).toISOString(), uebungen: [{ uebung: 'hipthrust', saetze: [satz(100, 10)] }] }];
+  assert.notEqual(UEBUNGEN[express(40, { einheiten })[0].uebung].gruppe, 'beine');
+});
+
+test('Express stört den Wechsel von A und B nicht', () => {
+  const e = (datum, tag) => ({ datum, tag });
+  const mittwoch = new Date('2027-03-03T18:00:00');
+  assert.equal(naechsterTag([e('2027-03-01T18:00:00', 'A'), e('2027-03-02T18:00:00', 'Express')], mittwoch), 'B');
+});
+
+test('Check-in: fällig nach acht Wochen oder bei Stillstand, danach neuer Plan', () => {
+  const alle = (n, tag = 'A') => Array.from({ length: n }, (_, i) => ({ tag, datum: new Date(HEUTE - i * 3 * 864e5).toISOString() }));
+  const basis = { einheiten: alle(16), planSeit: '2027-01-01', stillstand: 0, spaeter: null, heute: HEUTE };
+  assert.equal(checkinStand(basis), 'faellig');
+  assert.equal(checkinStand({ ...basis, planSeit: '2027-02-15' }), null);
+  assert.equal(checkinStand({ ...basis, planSeit: '2027-02-15', stillstand: 2 }), 'faellig');
+  assert.equal(checkinStand({ ...basis, spaeter: '2027-03-10' }), null);
+  assert.equal(checkinStand({ ...basis, einheiten: alle(1, 'Check-in') }), 'planen');
+  assert.deepEqual(checkinUebungen({ A: [['hipthrust', 3], ['beinpresse', 3], ['rudern', 3]], B: [['splitsquat', 3], ['rudern', 3]] }), ['hipthrust', 'rudern', 'splitsquat']);
 });

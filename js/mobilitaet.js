@@ -1,23 +1,33 @@
-// Mobilitätsübungen mit animierter Figur. Welche davon dran sind, steht im Plan (über den Namen).
+// Ganzkörper-Mobilität ohne Geräte, mit animierten Figuren. Für alle gleich, deshalb hier und nicht im Plan.
 //
 // Eine Figur besteht aus Linien, jeweils mit Punkten in Ausgangs- und Endstellung: [Klasse, [x, y, …], [x, y, …]].
-// Klassen: 'aktiv' = wo es zieht, 'hinten' = abgewandte Körperseite, 'ding' = Wand, Band, Pfosten.
+// Klassen: 'aktiv' = wo es zieht oder arbeitet, 'hinten' = abgewandte Körperseite.
 // Zeichenfläche 200 × 140, Boden bei y = 125.
 
 export const MOBILITAET = {
-  'Hüftbeuger im Halbkniestand': {
-    sekunden: 45, seiten: true, text: 'Po anspannen, Becken nach vorn schieben',
-    kopf: [[80, 24], [99, 28]],
+  'Halbkniestand, Arm nach oben': {
+    sekunden: 40, seiten: true, text: 'Gesäß anspannen, Becken vor, auf der knienden Seite lang nach oben strecken',
+    kopf: [[80, 24], [101, 29]],
     linien: [
       ['aktiv', [80, 80, 66, 121], [98, 84, 66, 121]],
       ['', [66, 121, 36, 121], [66, 121, 36, 121]],
       ['', [80, 80, 116, 84, 114, 122, 128, 122], [98, 84, 126, 90, 114, 122, 128, 122]],
-      ['', [80, 80, 80, 36], [98, 84, 98, 40]],
-      ['', [80, 44, 92, 64, 80, 76], [98, 48, 110, 68, 98, 80]],
+      ['', [80, 80, 80, 36], [98, 84, 98, 42]],
+      ['', [80, 44, 92, 64, 80, 76], [98, 48, 84, 28, 84, 6]],
+    ],
+  },
+  'Freie tiefe Hocke': {
+    sekunden: 60, text: 'Fersen am Boden, Knie nach außen, Brust auf. Arme vor für die Balance',
+    kopf: [[88, 20], [100, 58]],
+    linien: [
+      ['', [88, 76, 92, 100, 90, 122, 106, 122], [74, 111, 114, 94, 90, 122, 106, 122]],
+      ['aktiv', [88, 76, 92, 100], [74, 111, 114, 94]],
+      ['', [88, 76, 88, 32], [74, 111, 94, 70]],
+      ['', [88, 40, 94, 60, 96, 80], [92, 76, 118, 80, 142, 74]],
     ],
   },
   '90/90-Sitz': {
-    sekunden: 45, seiten: true, text: 'Mit langem Rücken über das vordere Schienbein',
+    sekunden: 40, seiten: true, text: 'Mit langem Rücken über das vordere Schienbein',
     kopf: [[94, 46], [137, 66]],
     linien: [
       ['hinten', [90, 112, 56, 116, 34, 104], [90, 112, 56, 116, 34, 104]],
@@ -27,43 +37,38 @@ export const MOBILITAET = {
       ['', [93, 66, 112, 90, 124, 108], [124, 78, 142, 96, 158, 120]],
     ],
   },
-  'Tiefe Hocke halten': {
-    sekunden: 30, runden: 2, text: 'Festhalten, Fersen am Boden, Knie nach außen',
-    kopf: [[88, 20], [100, 58]],
+  'Herabschauender Hund': {
+    sekunden: 60, text: 'Fersen im Wechsel senken, Rücken lang, Knie dürfen gebeugt bleiben',
+    kopf: [[130, 108], [130, 108]],
     linien: [
-      ['ding', [156, 20, 156, 124], [156, 20, 156, 124]],
-      ['', [88, 76, 92, 100, 90, 122, 106, 122], [74, 111, 114, 94, 90, 122, 106, 122]],
-      ['aktiv', [88, 76, 92, 100], [74, 111, 114, 94]],
-      ['', [88, 76, 88, 32], [74, 111, 94, 70]],
-      ['', [88, 40, 120, 56, 156, 56], [92, 76, 124, 78, 156, 68]],
+      ['hinten', [100, 50, 74, 86, 46, 120, 58, 123], [100, 50, 88, 90, 56, 110, 62, 123]],
+      ['aktiv', [100, 50, 88, 90, 56, 110, 62, 123], [100, 50, 74, 86, 46, 120, 58, 123]],
+      ['', [100, 50, 138, 90], [100, 50, 138, 90]],
+      ['', [138, 90, 166, 122], [138, 90, 166, 122]],
     ],
   },
-  'Sprunggelenk an der Wand': {
-    sekunden: 45, seiten: true, text: 'Knie zur Wand, Ferse bleibt unten',
-    kopf: [[92, 24], [108, 27]],
+  'Vierfüßler, Brustkorb aufdrehen': {
+    sekunden: 40, seiten: true, text: 'Arm unter dem Körper durch, dann langsam zur Decke öffnen. Blick folgt',
+    kopf: [[142, 82], [142, 66]],
     linien: [
-      ['ding', [164, 8, 164, 124], [164, 8, 164, 124]],
-      ['hinten', [90, 80, 74, 121, 44, 121], [106, 82, 76, 121, 46, 121]],
-      ['', [90, 80, 128, 86], [106, 82, 158, 92]],
-      ['aktiv', [128, 86, 126, 122], [158, 92, 126, 122]],
-      ['', [122, 122, 144, 122], [122, 122, 144, 122]],
-      ['', [90, 80, 92, 36], [106, 82, 108, 39]],
-      ['', [92, 44, 126, 56, 164, 46], [108, 47, 136, 58, 164, 46]],
+      ['', [62, 78, 60, 121, 30, 121], [62, 78, 60, 121, 30, 121]],
+      ['aktiv', [62, 78, 122, 80], [62, 78, 122, 76]],
+      ['hinten', [122, 80, 124, 121], [122, 76, 124, 121]],
+      ['', [122, 80, 106, 98, 84, 108], [122, 76, 120, 48, 122, 20]],
     ],
   },
-  'Hintere Oberschenkel in Rückenlage': {
-    sekunden: 45, seiten: true, text: 'Bein gestreckt heranziehen, anderes bleibt liegen',
-    kopf: [[24, 112], [24, 112]],
+  'Brust sinken lassen': {
+    sekunden: 45, text: 'Im Knien Arme lang nach vorn, Hüfte über den Knien, Brust zum Boden',
+    kopf: [[138, 78], [128, 115]],
     linien: [
-      ['hinten', [96, 117, 138, 119, 180, 119], [96, 117, 138, 119, 180, 119]],
-      ['', [36, 117, 96, 117], [36, 117, 96, 117]],
-      ['aktiv', [96, 117, 126, 82], [96, 117, 102, 72]],
-      ['', [126, 82, 154, 46], [102, 72, 108, 26]],
-      ['ding', [84, 84, 154, 46], [72, 78, 108, 26]],
-      ['', [44, 115, 64, 104, 84, 84], [44, 115, 56, 98, 72, 78]],
+      ['', [62, 78, 60, 121, 30, 121], [62, 78, 60, 121, 30, 121]],
+      ['', [62, 78, 118, 80], [62, 78, 112, 102]],
+      ['aktiv', [118, 80, 120, 100, 122, 121], [112, 102, 142, 110, 172, 120]],
     ],
   },
 };
+
+export const ROUTINE = Object.keys(MOBILITAET);
 
 // Eine Folge aus Ausgangsstellung, Bewegung, langem Halten und Zurück.
 const ABLAUF = 'dur="6s" repeatCount="indefinite" keyTimes="0;.12;.38;.85;1" calcMode="spline" keySplines=".4 0 .2 1;.4 0 .2 1;.4 0 .2 1;.4 0 .2 1"';
@@ -83,10 +88,9 @@ export function figur(name, gespiegelt = false) {
 // Löst die Übungen in einzelne Halteschritte auf, mit kurzer Zeit zum Einrichten davor.
 export function schritte(namen) {
   return namen.flatMap((name) => {
-    const { sekunden, seiten, runden = 1 } = MOBILITAET[name];
-    return Array.from({ length: seiten ? 2 : runden }, (_, n) => ({
-      name, sekunden, bereit: n === 0 ? 8 : 5, gespiegelt: seiten && n === 1,
-      zusatz: seiten ? ['Erste Seite', 'Andere Seite'][n] : `Runde ${n + 1} von ${runden}`,
+    const { sekunden, seiten } = MOBILITAET[name];
+    return Array.from({ length: seiten ? 2 : 1 }, (_, n) => ({
+      name, sekunden, bereit: n === 0 ? 8 : 5, gespiegelt: n === 1, zusatz: seiten ? ['Erste Seite', 'Andere Seite'][n] : '',
     }));
   });
 }

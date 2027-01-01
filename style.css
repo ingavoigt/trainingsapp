@@ -106,6 +106,12 @@ button.abhaken[aria-pressed="true"] { background: none; color: var(--leise); }
 .weg .karte { margin: 0 0 12px; }
 .breit { width: 100%; margin-top: 12px; }
 
+.antworten button { flex: 1 1 28%; min-height: 54px; }
+.regler .ziel { flex: 1; margin: 0; }
+li.zeile, .startwert { align-items: center; }
+.startwert input { width: 72px; flex: none; text-align: center; margin: 0; }
+summary + p { margin-top: 10px; }
+
 .zahlen { display: flex; gap: 12px; }
 .zahlen .karte { flex: 1; margin: 0; }
 .zahlen strong { display: block; font-size: 32px; line-height: 1.1; }

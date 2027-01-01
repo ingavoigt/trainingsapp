@@ -24,6 +24,13 @@ export function leistung(eintrag) {
   return werte.reduce((a, b) => a + b, 0) / werte.length;
 }
 
+// Gewicht für die Mitte des Wiederholungsbereichs mit 1–2 Wiederholungen Reserve, ausgerechnet aus einem
+// Satz bis ans Limit (Epley-Formel). Liegt der Satz schon im Bereich, passt das Gewicht.
+export function umrechnen(kg, wdh, { bereich: [min, max], schritt }) {
+  if (wdh >= min && wdh <= max) return kg;
+  return runde((kg * (1 + wdh / 30)) / (1 + ((min + max) / 2 + 1.5) / 30), schritt);
+}
+
 const beste = (eintraege) => Math.max(...eintraege.map(leistung));
 const mittlereWdh = (e) => e.saetze.reduce((a, s) => a + s.wdh, 0) / e.saetze.length;
 
@@ -41,7 +48,7 @@ export function vorschlag(verlauf, uebung, heute) {
     return {
       typ: 'start',
       kg: uebung.start ?? null,
-      grund: `Erstes Mal: Taste dich mit leichten Sätzen heran, bis du ${min}–${max} Wiederholungen schaffst und noch 1–2 übrig hättest.`,
+      grund: `Erstes Mal: Gesucht ist ein Gewicht, mit dem du ${min}–${max} Wiederholungen schaffst und noch 1–2 übrig hättest.`,
     };
   }
 
@@ -50,6 +57,12 @@ export function vorschlag(verlauf, uebung, heute) {
   const tage = Math.floor((new Date(heute) - new Date(letzte.datum)) / TAG_MS);
   if (tage > PAUSE_TAGE) {
     return { typ: 'wiedereinstieg', kg: runde(kg * 0.9, schritt), grund: `${tage} Tage Pause: mit etwa 10 % weniger wieder einsteigen.` };
+  }
+
+  if (letzte.pruefung) {
+    const neu = umrechnen(kg, letzte.saetze[0].wdh, uebung);
+    const typ = neu > kg ? 'steigern' : neu < kg ? 'senken' : 'halten';
+    return { typ, kg: neu, grund: 'Berechnet aus deinem Ergebnis im Check-in.' };
   }
 
   // Nach einer Entlastung geht es mit dem Gewicht von davor weiter.
@@ -85,7 +98,9 @@ export function vorschlag(verlauf, uebung, heute) {
 
 // Verglichen wird nur seit dem letzten bewussten Rückschritt, sonst sähe jede Gewichtsreduktion
 // wie Stagnation aus.
-function pruefeStagnation(verlauf) {
+// Ein Check-in ist ein einzelner Satz bis ans Limit und damit nicht vergleichbar: Danach wird neu gezählt.
+function pruefeStagnation(alles) {
+  const verlauf = alles.slice(alles.findLastIndex((e) => e.pruefung) + 1);
   const i = verlauf.findLastIndex((e) => ['entlasten', 'senken', 'wiedereinstieg'].includes(e.vorgabe.typ));
   const nachEntlastung = i > 0 && verlauf[i].vorgabe.typ === 'entlasten';
 
@@ -122,11 +137,12 @@ export function wochenbeginn(datum) {
   return d;
 }
 
-// A und B wechseln sich ab. C kommt erst, wenn in der Woche schon zweimal trainiert wurde.
+// A und B wechseln sich ab. C kommt erst, wenn in der Woche schon beide dran waren.
+// Express und Check-in stören den Wechsel nicht.
 export function naechsterTag(einheiten, heute) {
   const montag = wochenbeginn(heute);
   const dieseWoche = einheiten.filter((e) => new Date(e.datum) >= montag);
-  if (dieseWoche.length === 2 && dieseWoche.every((e) => e.tag !== 'C')) return 'C';
-  const letzte = einheiten.findLast((e) => e.tag !== 'C');
+  if (dieseWoche.length === 2 && dieseWoche.every((e) => 'AB'.includes(e.tag))) return 'C';
+  const letzte = einheiten.findLast((e) => 'AB'.includes(e.tag));
   return letzte?.tag === 'A' ? 'B' : 'A';
 }
