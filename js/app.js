@@ -196,11 +196,10 @@ function tauschen(i, neu) {
   }
 }
 
-// Zuerst Geräte dieser Übung. Gibt es noch keine, Namen von anderen Übungen und aus der Plan-Datei.
+// Nur Geräte, an denen genau diese Übung schon gemacht wurde. Beim ersten Mal die Marken aus der Plan-Datei.
 function geraeteVorschlaege(uebung, aktuell) {
   const eigene = geraeteVon(uebung);
-  const alle = eigene.length || aktuell ? eigene
-    : [...new Set([...Object.keys(UEBUNGEN).flatMap(geraeteVon), ...Object.keys(daten.plan.geraete ?? {})])];
+  const alle = eigene.length || aktuell ? eigene : Object.keys(daten.plan.geraete ?? {});
   return alle.filter((g) => g !== aktuell);
 }
 
