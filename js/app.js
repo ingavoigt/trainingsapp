@@ -1,7 +1,7 @@
 // Anzeige und Bedienung. Ablauf: Aktion ändert `daten`, dann sichern und neu zeichnen.
 
 import { UEBUNGEN, uebungenSetzen } from './uebungen.js';
-import { vorschlag, aufwaermsaetze, sollSaetze, naechsterTag, wochenbeginn, arbeitsgewicht, umrechnen, runde, hoch, runter } from './regeln.js';
+import { vorschlag, aufwaermsaetze, sollSaetze, naechsterTag, wochenbeginn, arbeitsgewicht, umrechnen, runde, hoch, runter, einrasten } from './regeln.js';
 import { staerkerAls, kurven, wochenInFolge, lob } from './fortschritt.js';
 import { testgewicht, ANTWORTEN, nachTestsatz, MAX_TESTSAETZE } from './startwerte.js';
 import { expressPlan, checkinUebungen, checkinStand } from './planung.js';
@@ -48,12 +48,21 @@ function verlaeufeAnderswo(uebung, geraet) {
     .map((g) => eintraege(uebung).filter((u) => u.geraet === g)).filter((v) => v.length);
 }
 
-// Übung mit den Gewichtsstufen des Geräts: selbst eingetragen, sonst aus der Plan-Datei, sonst aus dem Katalog.
+// Je ein Verlauf pro Übung und Gerät der Muskelgruppe. Übungen mit dem eigenen Körper fehlen, weil dort das
+// eingetragene Gewicht nur einen Teil der Kraft zeigt.
+function verlaeufeDerGruppe(uebung) {
+  return Object.keys(UEBUNGEN)
+    .filter((id) => id !== uebung && UEBUNGEN[id].gruppe === UEBUNGEN[uebung].gruppe && !UEBUNGEN[id].koerper)
+    .flatMap((id) => ['', ...geraeteVon(id)].map((g) => eintraege(id).filter((u) => u.geraet === g)))
+    .filter((v) => v.length);
+}
+
+// Übung mit den Gewichtsstufen des Geräts: aus der Plan-Datei, sonst aus dem Katalog.
 function infoFuer(uebung, geraet) {
   const marken = daten.plan.geraete ?? {};
   const marke = Object.keys(marken).filter((m) => geraet.toLowerCase().startsWith(m.toLowerCase()))
     .sort((a, b) => a.length - b.length).at(-1); // die genaueste Angabe zählt
-  const schritt = daten.geraeteInfo[uebung]?.[geraet]?.stufen ?? marken[marke]?.[uebung] ?? marken[marke]?.standard ?? UEBUNGEN[uebung].schritt;
+  const schritt = marken[marke]?.[uebung] ?? marken[marke]?.standard ?? UEBUNGEN[uebung].schritt;
   return { ...UEBUNGEN[uebung], schritt };
 }
 
@@ -84,7 +93,9 @@ function neuerPosten(geplant, uebung, soll, geraet = daten.geraete[uebung] ?? ''
   const verlauf = verlaufVon(uebung, geraet);
   const andere = verlaeufeAnderswo(uebung, geraet);
   const neuesGeraet = !verlauf.length && andere.length > 0;
-  const vorgabe = vorschlag(verlauf, { ...info, start: neuesGeraet ? null : bekanntesGewicht(uebung) }, new Date(), andere);
+  const vorgabe = vorschlag(verlauf, { ...info, start: neuesGeraet ? null : bekanntesGewicht(uebung) }, new Date(), andere, verlaeufeDerGruppe(uebung));
+  const letztesGewicht = verlauf.length ? arbeitsgewicht(verlauf.at(-1)) : null;
+  vorgabe.kg = einrasten(vorgabe.kg, verlauf.flatMap((u) => u.saetze.map((x) => x.kg)), info.schritt, letztesGewicht);
   // Ohne Verlauf und ohne bekanntes Gewicht wird zuerst herangetastet, beginnend bei einer vorsichtigen Schätzung.
   // Am neuen Gerät sind das 80 % vom bisherigen, weil sich die Geräte oft deutlich unterscheiden.
   const test = vorgabe.kg === null ? 'tasten' : null;
@@ -192,24 +203,9 @@ function geraeteVorschlaege(uebung, aktuell) {
   return alle.filter((g) => g !== aktuell);
 }
 
-// „5 12 19“ sind die ersten Gewichte am Gerät, eine einzelne Zahl ist eine feste Stufe. Liefert null, wenn es nicht passt.
-function stufenLesen(text) {
-  const werte = text.trim().split(/[\s;]+/).map((t) => alsZahl(t.replace(/,$/, '')));
-  if (!werte.length || werte.some((w, n) => !(w > 0) || (n && w <= werte[n - 1]))) return null;
-  return werte.length === 1 ? werte[0] : werte;
-}
-
-// feld: 'stufen' oder 'einstellung'
-function geraeteInfoSetzen(i, feld, text) {
+function einstellungSetzen(i, text) {
   const u = daten.aktiv.uebungen[i];
-  const wert = feld === 'stufen' && text.trim() ? stufenLesen(text) : text.trim();
-  if (wert === null) { melden('Bitte aufsteigend und mit Leerzeichen, z. B. 5 12 19'); return false; }
-  const eintrag = ((daten.geraeteInfo[u.uebung] ??= {})[u.geraet] ??= {});
-  if (wert) eintrag[feld] = wert; else delete eintrag[feld];
-  if (feld !== 'stufen') return false;
-  if (!u.saetze.some((s) => s.fertig)) daten.aktiv.uebungen[i] = neuerPosten(u.geplant, u.uebung, u.soll, u.geraet);
-  else for (const s of u.saetze) if (!s.fertig) s.kg = runde(s.kg, infoFuer(u.uebung, u.geraet).schritt);
-  return true;
+  (daten.geraeteInfo[u.uebung] ??= {})[u.geraet] = { einstellung: text.trim() };
 }
 
 function geraetSetzen(i, name) {
@@ -368,16 +364,14 @@ function ansichtUebung(u, i) {
   </section>`;
 }
 
-// Gerätename mit Vorschlägen. Hinter dem i: Einstellung und Gewichtsstufen für genau dieses Gerät.
+// Gerätename mit Vorschlägen. Hinter dem i: die eigene Einstellung für genau dieses Gerät.
 function ansichtGeraet(u, i) {
-  const { stufen, einstellung } = daten.geraeteInfo[u.uebung]?.[u.geraet] ?? {};
+  const { einstellung } = daten.geraeteInfo[u.uebung]?.[u.geraet] ?? {};
   const chips = u.saetze.some((s) => s.fertig) ? [] : geraeteVorschlaege(u.uebung, u.geraet).slice(0, 8);
-  const feld = (name, wert, platz, titel) => `<label class="feld">${titel}<input class="geraet" data-feld="${name}" data-i="${i}" value="${esc(wert)}" placeholder="${platz}" autocomplete="off"></label>`;
   return `<input class="geraet" data-feld="geraet" data-i="${i}" value="${esc(u.geraet)}" placeholder="Gerätename (optional)" aria-label="Gerätemodell" autocomplete="off">
     ${chips.length ? `<div class="auswahl wischen">${chips.map((g) => `<button data-aktion="geraet" data-i="${i}" data-wert="${esc(g)}">${esc(g)}</button>`).join('')}</div>` : ''}
-    ${zusatz === 'info' ? feld('einstellung', einstellung ?? '', 'z. B. Sitz 4, Griff 2', 'Deine Einstellung')
-      + feld('stufen', [stufen ?? []].flat().map(zahl).join(' '), 'z. B. 5 12 19', 'Erste Gewichte am Gerät')
-      + '<p class="leise">Danach rechnet die App im letzten Abstand weiter. Eine einzelne Zahl ist eine feste Stufe.</p>'
+    ${zusatz === 'info'
+      ? `<label class="feld">Deine Einstellung<input class="geraet" data-feld="einstellung" data-i="${i}" value="${esc(einstellung)}" placeholder="z. B. Sitz 4, Griff 2" autocomplete="off"></label>`
       : einstellung ? `<p class="leise">${esc(einstellung)}</p>` : ''}`;
 }
 
@@ -394,7 +388,7 @@ function ansichtSatz(u, i, info) {
 
   const regler = (feld, j, wert, einheit, modus) => `<div class="regler">
       <button data-aktion="stufe" data-feld="${feld}" data-i="${i}" data-j="${j}" data-wert="-1" aria-label="${einheit} weniger">−</button>
-      <label><input inputmode="${modus}" data-feld="${feld}" data-i="${i}" data-j="${j}" value="${wert}" placeholder="–" aria-label="${einheit}"><small>${einheit}</small></label>
+      <label><input inputmode="${modus}" data-feld="${feld}" data-i="${i}" data-j="${j}" value="${wert}" placeholder="–" aria-label="${einheit}"><small>${einheit} ✎</small></label>
       <button data-aktion="stufe" data-feld="${feld}" data-i="${i}" data-j="${j}" data-wert="1" aria-label="${einheit} mehr">+</button></div>`;
   const beide = (j) => regler('kg', j, u.saetze[j].kg === null ? '' : zahl(u.saetze[j].kg), 'kg', 'decimal')
     + regler('wdh', j, u.saetze[j].wdh ?? '', 'Wdh.', 'numeric');
@@ -719,6 +713,9 @@ document.addEventListener('input', (ev) => {
   sichern(daten);
 });
 
+// Antippen markiert die ganze Zahl: einfach die richtige eintippen, ohne vorher zu löschen.
+document.addEventListener('focusin', (ev) => { if (ev.target.closest('.regler label')) ev.target.select(); });
+
 document.addEventListener('change', async (ev) => {
   const { feld, i } = ev.target.dataset;
   if (feld === 'geraet') {
@@ -726,11 +723,10 @@ document.addEventListener('change', async (ev) => {
     sichern(daten);
     if (neuZeichnen) zeichnen();
     return;
-  } else if (feld === 'einstellung' || feld === 'stufen') {
-    const neuZeichnen = geraeteInfoSetzen(Number(i), feld, ev.target.value);
+  } else if (feld === 'einstellung') {
+    einstellungSetzen(Number(i), ev.target.value);
     sichern(daten);
-    if (neuZeichnen) zeichnen();
-    return;
+    return; // nicht neu zeichnen, siehe geraetSetzen
   } else if (feld === 'import') {
     try {
       const neu = einlesen(await ev.target.files[0].text(), daten);

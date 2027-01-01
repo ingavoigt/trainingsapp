@@ -76,8 +76,8 @@ function zielNach(kg, wdh, neu, { bereich: [min, max], koerper }) {
 
 // Was steht beim nächsten Mal an? Liefert { typ, kg, wdh, grund }. `wdh` ist das Ziel für jeden Satz:
 // Es steigt von Mal zu Mal, bis es für mehr Gewicht reicht, und fängt dann weiter unten neu an.
-// andere: Verläufe derselben Übung an anderen Geräten.
-export function vorschlag(verlauf, uebung, heute, andere = []) {
+// andere: Verläufe derselben Übung an anderen Geräten, gruppe: Verläufe der übrigen Übungen derselben Muskelgruppe.
+export function vorschlag(verlauf, uebung, heute, andere = [], gruppe = []) {
   const { bereich: [min, max], schritt } = uebung;
   const letzte = verlauf.at(-1);
 
@@ -99,6 +99,11 @@ export function vorschlag(verlauf, uebung, heute, andere = []) {
   }
 
   const tage = Math.floor((new Date(heute) - new Date(letzte.datum)) / TAG_MS);
+  // Diese Übung lag lange, die Muskelgruppe aber nicht: Kraftzuwachs von dort übernehmen.
+  const kraft = tage > PAUSE_TAGE && !anderswo ? zuwachsGruppe(letzte, gruppe) : null;
+  if (kraft) {
+    return { typ: 'geraet', kg: runde(kg * kraft, schritt), wdh: klemme(ziel, min, max), grund: 'Angepasst an deine Kraft: So haben sich deine anderen Übungen für diese Muskelgruppe seitdem entwickelt.' };
+  }
   if (tage > PAUSE_TAGE && !anderswo) {
     return { typ: 'wiedereinstieg', kg: runde(kg * 0.9, schritt), wdh: klemme(ziel, min, max), grund: `${tage} Tage Pause: mit etwa 10 % weniger wieder einsteigen.` };
   }
@@ -145,15 +150,37 @@ export function vorschlag(verlauf, uebung, heute, andere = []) {
   return { typ: 'halten', kg, wdh: klemme(Math.min(ziel, Math.round(mittlereWdh(letzte)) + 1), min, oben), grund: `Gleiches Ziel noch einmal. Ab ${oben} Wiederholungen in allen Sätzen steigt das Gewicht.` };
 }
 
+// Wie viel stärker man in einem anderen Verlauf geworden ist, seit `letzte` stattfand. null, wenn danach nichts kam.
+function zuwachs(letzte, verlauf) {
+  if (!verlauf.length || new Date(verlauf.at(-1).datum) <= new Date(letzte.datum)) return null;
+  const davor = verlauf.findLast((e) => new Date(e.datum) <= new Date(letzte.datum)) ?? verlauf[0];
+  return leistung(verlauf.at(-1)) / leistung(davor);
+}
+
 // Zwischen zwei Geräten gibt es keinen festen Umrechnungsfaktor, die Übersetzung ist überall anders.
-// Messbar ist aber, wie viel stärker man am anderen Gerät geworden ist, seit man dieses zuletzt benutzt hat.
-// Liefert diesen Faktor oder null, wenn zuletzt an diesem Gerät trainiert wurde.
+// Messbar ist aber der Zuwachs am anderen Gerät, seit man dieses zuletzt benutzt hat.
 function zuwachsAnderswo(letzte, andere) {
-  const neuer = andere.filter((v) => v.length && new Date(v.at(-1).datum) > new Date(letzte.datum))
-    .sort((a, b) => new Date(a.at(-1).datum) - new Date(b.at(-1).datum)).at(-1);
-  if (!neuer) return null;
-  const davor = neuer.findLast((e) => new Date(e.datum) <= new Date(letzte.datum)) ?? neuer[0];
-  return klemme(leistung(neuer.at(-1)) / leistung(davor), 0.85, 1.25);
+  const neuester = [...andere].filter((v) => v.length).sort((a, b) => new Date(a.at(-1).datum) - new Date(b.at(-1).datum)).at(-1);
+  const faktor = neuester && zuwachs(letzte, neuester);
+  return faktor ? klemme(faktor, 0.85, 1.25) : null;
+}
+
+// Mittlerer Zuwachs (Median) der Muskelgruppe. Nur zur Hälfte übernommen, weil sich Kraft zwischen
+// verschiedenen Übungen nur teilweise überträgt (Faustregel).
+function zuwachsGruppe(letzte, gruppe) {
+  const werte = gruppe.map((v) => zuwachs(letzte, v)).filter(Boolean).sort((a, b) => a - b);
+  if (!werte.length) return null;
+  const mitte = werte.length >> 1;
+  const median = werte.length % 2 ? werte[mitte] : (werte[mitte - 1] + werte[mitte]) / 2;
+  return klemme(1 + (median - 1) / 2, 0.9, 1.15);
+}
+
+// Wurde am Gerät schon einmal ein Gewicht dicht neben dem Vorschlag benutzt, gibt es dort wohl genau dieses.
+// So wird aus 22,5 kg beim nächsten Mal 22 kg. `bisher` bleibt außen vor, sonst bliebe eine Steigerung aus.
+export function einrasten(kg, benutzt, schritt, bisher = null) {
+  if (!kg || Array.isArray(schritt) || benutzt.includes(kg)) return kg;
+  const nah = benutzt.filter((b) => b && b !== bisher && Math.abs(b - kg) < schritt / 2);
+  return nah.length ? nah.reduce((a, b) => (Math.abs(b - kg) < Math.abs(a - kg) ? b : a)) : kg;
 }
 
 // Verglichen wird nur seit dem letzten bewussten Rückschritt, sonst sähe jede Gewichtsreduktion

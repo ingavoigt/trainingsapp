@@ -173,3 +173,4 @@ dialog::backdrop { background: rgb(0 0 0 / .5); }
 .farbe0 { fill: var(--akzent); } .farbe1 { fill: #e0a526; } .farbe2 { fill: #3f8f7c; } .farbe3 { fill: #4f7cc4; }
 .wischen { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-bottom: 12px; }
 .wischen button { flex: none; white-space: nowrap; }
+.regler small { border-bottom: 1px dashed currentColor; color: var(--akzent); font-size: 15px; }

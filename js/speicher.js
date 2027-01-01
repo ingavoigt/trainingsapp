@@ -12,7 +12,7 @@ const LEER = {
   uebungen: {},    // eigene Übungen aus Plänen, auch aus früheren, weil der Verlauf sie noch braucht
   ersatz: {},      // geplante uebungId -> dauerhaft gewählte uebungId
   geraete: {},     // uebungId -> zuletzt benutztes Gerätemodell
-  geraeteInfo: {}, // uebungId -> Gerätemodell -> { stufen, einstellung }, selbst eingetragen
+  geraeteInfo: {}, // uebungId -> Gerätemodell -> { einstellung }, selbst eingetragen
   ausdauer: [],    // { datum, text }
   startwerte: {},  // uebungId -> { kg, wdh }, selbst eingetragen
   planSeit: null,  // wann der Plan geladen wurde

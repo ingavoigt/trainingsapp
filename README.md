@@ -18,7 +18,7 @@ Open Source zum Selbsthosten · Oberfläche auf Deutsch · gemacht fürs iPhone 
 
 - **Dein Plan, deine Struktur:** individuell abgestimmt auf deine Ziele, deinen Split und deine Zeit, mit eigenen Übungen, Wiederholungsbereichen und Pausen.
 - **Klare Ziele:** pro Satz eine Zahl. Schaffst du sie, steigt sie beim nächsten Mal, bis es für mehr Gewicht reicht.
-- **Geräte:** merkt sich Modell, Einstellung und Gewichtsstufen, auch ungleichmäßige. Wechselst du zwischen Geräten, nimmt die App deinen Fortschritt mit.
+- **Geräte:** merkt sich Modell, Einstellung und die Gewichte, die es dort wirklich gibt. Wechselst du das Gerät oder machst eine Übung länger nicht, passt die App das Gewicht an deine Kraftentwicklung an.
 - **Krafttraining:** führt Satz für Satz durch die Einheit, mit Aufwärmsätzen, Pausentimer und Übungstausch, falls ein Gerät besetzt ist.
 - **Mitdenken:** erhöht, hält oder senkt das Gewicht je nach deinen letzten Einheiten. Stockt eine Übung, folgt erst eine leichtere Einheit, dann ein Übungswechsel.
 - **Startgewichte:** tastet sich bei neuen Übungen mit dir heran. Wer seine Gewichte kennt, trägt sie ein.
@@ -41,7 +41,7 @@ Hier gibt es den Code, keine fertig betriebene App. Du brauchst eine eigene Kopi
 
 1. **Eigene Kopie veröffentlichen:** Forke das Repository auf GitHub und wähle unter „Settings → Pages“ den Branch `main`. GitHub zeigt dir dort die Adresse deiner App. Für das, was du veröffentlichst, bist du selbst verantwortlich.
 2. **Plan erstellen:** Kopiere den [Prompt](#prompt-für-deinen-trainingsplan) in deine KI und beantworte ihre Fragen.
-3. **Plan speichern:** Sichere die Antwort als Datei mit der Endung `.json`, zum Beispiel `Trainingsplan_Max.json`, in „Dateien“ auf dem iPhone.
+3. **Plan speichern:** Sichere die Antwort als Datei mit der Endung `.json`, zum Beispiel `Trainingsplan_Inga.json`, in „Dateien“ auf dem iPhone.
 4. **App installieren:** Öffne deine Adresse in Safari, tippe auf „Teilen“ und dann auf „Zum Home-Bildschirm“.
 5. **Plan laden:** Öffne die App vom Home-Bildschirm und wähle die Plan-Datei aus.
 6. **Startgewichte eintragen (optional):** unter „Daten“. Alles andere findet die App beim ersten Training mit dir heraus.
@@ -116,7 +116,7 @@ BEISPIEL (nur das Format, nicht der Inhalt)
 {
   "art": "plan",
   "version": 1,
-  "name": "Max",
+  "name": "Inga",
   "stand": "2027-01-01",
   "wochenziel": 4,
   "cardio": 1,

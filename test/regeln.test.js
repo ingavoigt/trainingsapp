@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { vorschlag, sollSaetze, naechsterTag, runde, umrechnen, aufwaermsaetze, obergrenze, hoch, runter } from '../js/regeln.js';
+import { vorschlag, sollSaetze, naechsterTag, runde, umrechnen, aufwaermsaetze, obergrenze, hoch, runter, einrasten } from '../js/regeln.js';
 import { UEBUNGEN, uebungenSetzen } from '../js/uebungen.js';
 import { einlesen } from '../js/speicher.js';
 import { staerkerAls, kurven, wochenInFolge } from '../js/fortschritt.js';
@@ -157,6 +157,23 @@ test('Zurück am alten Gerät: Zuwachs vom anderen wird mitgenommen, auch nach l
   const v = vorschlag(a, uebung, HEUTE, [b]);
   assert.deepEqual([v.typ, v.kg, v.wdh], ['geraet', 55, 10]);
   assert.equal(vorschlag(b, uebung, HEUTE, [a]).typ, 'mehr');
+});
+
+test('Übung lag lange: halber Zuwachs der Muskelgruppe statt Wiedereinstieg mit weniger Gewicht', () => {
+  const tag = (n, kg) => ({ datum: new Date(HEUTE - n * 864e5).toISOString(), soll: 2, vorgabe: { typ: 'mehr', kg, wdh: 10 }, saetze: [{ kg, wdh: 10 }, { kg, wdh: 10 }] });
+  const alt = [tag(60, 50)];
+  const gruppe = [[tag(61, 100), tag(3, 120)], [tag(62, 20), tag(5, 24)], [tag(90, 30)]];
+  const v = vorschlag(alt, uebung, HEUTE, [], gruppe);
+  assert.deepEqual([v.typ, v.kg], ['geraet', 55]);
+  assert.equal(vorschlag(alt, uebung, HEUTE, [], [[tag(90, 30)]]).typ, 'wiedereinstieg'); // Gruppe pausierte auch
+  assert.equal(vorschlag([tag(10, 50)], uebung, HEUTE, [], gruppe).typ, 'mehr'); // kurze Pause: normale Steigerung
+});
+
+test('Selbst eingetippte Gewichte werden beim nächsten Vorschlag getroffen', () => {
+  assert.equal(einrasten(22.5, [20, 22], 2.5, 20), 22);
+  assert.equal(einrasten(22.5, [20, 25], 2.5, 20), 22.5);
+  assert.equal(einrasten(24.5, [24], 2.5, 24), 24.5); // sonst bliebe die Steigerung aus
+  assert.equal(einrasten(null, [20], 2.5), null);
 });
 
 test('Einstieg mit weniger Sätzen', () => {
