@@ -29,7 +29,7 @@ Eine Open-Source-App für möglichst effizientes Training auf wissenschaftlicher
 ## Privacy first
 
 - Plan und Trainingsdaten liegen **nur auf deinem Gerät**. Es gibt kein Konto, kein Tracking und keinen eigenen Server.
-- Die App lädt nur ihre eigenen Dateien und läuft danach auch offline. Beim Laden sieht GitHub als Anbieter der Seite deine IP-Adresse, wie jeder Webserver.
+- Die App lädt nur ihre eigenen Dateien und läuft danach auch offline. Beim Laden sieht GitHub als Anbieter der Seite deine IP-Adresse, wie jeder Webserver ([Datenschutzhinweise von GitHub](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement)).
 - Ohne Export gibt es keine Sicherung. Löschst du die App oder ihre Websitedaten, ist der Verlauf weg. Exportiere ihn regelmäßig unter „Daten“.
 - Der Plan entsteht außerhalb der App. Was du dafür einer KI erzählst, verarbeitet deren Anbieter.
 
@@ -137,25 +137,21 @@ Beginne jetzt mit deiner ersten Frage.
 
 ## Wissenschaftliche Grundlage
 
-| In der App | Grundlage |
-|---|---|
-| Nah ans Limit, 1–2 Wiederholungen Reserve | Muskelaufbau war in der Auswertung umso größer, je näher am Limit trainiert wurde, Kraftzuwachs nicht eindeutig ([Robinson et al. 2024](https://rke.abertay.ac.uk/en/publications/exploring-the-dose-response-relationship-between-estimated-resist/)) |
-| Express mit wenigen Sätzen und vor allem Mehrgelenkübungen | Empfohlen werden mindestens 4 Sätze pro Muskelgruppe und Woche ([Iversen et al. 2021](https://pubmed.ncbi.nlm.nih.gov/34125411/)) |
-| Übungen nicht ständig wechseln | Gezielte Variation kann helfen, häufiges Wechseln eher schaden ([Kassiano et al. 2022](https://pubmed.ncbi.nlm.nih.gov/35438660/)) |
-| Aufwärmen direkt an der Übung mit 40 % und 80 % | Getestet bei Bankdrücken und Kniebeuge ([Ribeiro et al. 2020](https://pubmed.ncbi.nlm.nih.gov/32971729/)). Ob allgemeines Aufwärmen davor zusätzlich hilft, ist uneinheitlich ([Übersicht von 2021](https://revistas.rcaap.pt/motricidade/article/view/21143)) |
-| Cardio ab 75 Minuten moderat pro Woche | Schon die Hälfte der üblichen Empfehlung geht mit einem geringeren Risiko für Herz-Kreislauf-Erkrankungen und frühen Tod einher ([Garcia et al. 2023](https://pubmed.ncbi.nlm.nih.gov/36854652/)) |
-| Mobilität mit 40–60 Sekunden pro Position | Beim Dehnen steigt der Nutzen bis etwa 4 Minuten pro Einheit ([Ingram et al. 2025](https://pubmed.ncbi.nlm.nih.gov/39614059/)). 8 Minuten für den ganzen Körper sind also ein Kompromiss |
+Die App lässt dich nah ans Limit trainieren, mit ein bis zwei Wiederholungen Reserve: In einer großen Auswertung fiel der Muskelaufbau umso größer aus, je näher am Limit trainiert wurde, beim Kraftzuwachs war das nicht eindeutig ([Robinson et al. 2024](https://rke.abertay.ac.uk/en/publications/exploring-the-dose-response-relationship-between-estimated-resist/)). Für wenig Zeit werden vor allem Mehrgelenkübungen und mindestens vier Sätze pro Muskelgruppe und Woche empfohlen ([Iversen et al. 2021](https://pubmed.ncbi.nlm.nih.gov/34125411/)), daran orientiert sich das Express-Training. Übungen bleiben möglichst gleich, weil gezielte Abwechslung helfen kann, häufiges Wechseln aber eher schadet ([Kassiano et al. 2022](https://pubmed.ncbi.nlm.nih.gov/35438660/)).
 
-**Faustregeln ohne direkten Beleg** sind unter anderem: wann genau das Gewicht steigt oder sinkt, die Schätzung der Testgewichte, die Punktevergabe im Express-Training und die Schwellen für den Check-in. Auch die Auswahl der Mobilitätsübungen wurde so nicht in Studien getestet.
+Aufgewärmt wird direkt an der Übung mit 40 % und 80 % des Gewichts, getestet wurde das bei Bankdrücken und Kniebeuge ([Ribeiro et al. 2020](https://pubmed.ncbi.nlm.nih.gov/32971729/)). Ob allgemeines Aufwärmen davor zusätzlich hilft, ist uneinheitlich ([Übersicht von 2021](https://revistas.rcaap.pt/motricidade/article/view/21143)). Beim Cardio gelten 75 moderate Minuten pro Woche als Einstieg: Schon die Hälfte der üblichen Empfehlung ging in Studien mit einem geringeren Risiko für Herz-Kreislauf-Erkrankungen und frühen Tod einher ([Garcia et al. 2023](https://pubmed.ncbi.nlm.nih.gov/36854652/)). Beim Dehnen steigt der Nutzen bis etwa vier Minuten pro Einheit ([Ingram et al. 2025](https://pubmed.ncbi.nlm.nih.gov/39614059/)), die Mobilitätsroutine mit 40–60 Sekunden pro Position ist also ein Kompromiss.
+
+Nicht alles ist direkt belegt. Faustregeln sind zum Beispiel, wann genau das Gewicht steigt oder sinkt, wie Testgewichte geschätzt werden, wie das Express-Training Übungen auswählt und ab wann ein Check-in fällig ist. Auch die Auswahl der Mobilitätsübungen wurde so nicht in Studien getestet.
 
 ## Haftungsausschluss
 
-Diese App ist ein privates, kostenloses Freizeitprojekt ohne kommerzielle Absicht. Sie ist nach bestem Wissen und Gewissen entstanden, aus eigener Trainingserfahrung, Recherche und mit KI, aber nicht von Fachleuten aus Sportmedizin oder Trainingswissenschaft.
+Diese App ist ein privates Freizeitprojekt. Ich verschenke sie und verdiene nichts daran. Sie beruht auf eigener Trainingserfahrung, Recherche und KI und wurde nicht von Fachleuten aus Sportmedizin oder Trainingswissenschaft geprüft.
 
-- **Nutzung auf eigene Verantwortung:** Du entscheidest selbst, welche Übungen und Gewichte du dir zutraust, und trägst die Folgen. Für Verletzungen, Schäden oder Datenverlust wird keine Haftung übernommen, soweit das gesetzlich zulässig ist.
-- **Kein medizinischer Rat:** Die App ersetzt keine ärztliche oder therapeutische Beratung. Kläre Beschwerden, Vorerkrankungen oder eine Schwangerschaft vor dem Training ärztlich ab.
+- **Haftung:** Es gilt die gesetzliche Regel für Geschenke. Danach hafte ich nur für Vorsatz und grobe Fahrlässigkeit ([§ 521 BGB](https://www.gesetze-im-internet.de/bgb/__521.html)) und für Mängel, die ich arglistig verschweige ([§ 523](https://www.gesetze-im-internet.de/bgb/__523.html), [§ 524 BGB](https://www.gesetze-im-internet.de/bgb/__524.html)).
+- **Fehler sind möglich:** Vorschläge, Berechnungen, Quellenangaben und Pläne, die eine KI mit dem Prompt erstellt, können falsch sein. Auch Daten können verloren gehen. Prüfe, ob ein Vorschlag für dich passt, und nimm im Zweifel weniger Gewicht.
+- **Deine Entscheidung:** Krafttraining kann zu Verletzungen führen. Du entscheidest selbst, welche Übungen und Gewichte du dir zutraust.
+- **Kein medizinischer Rat:** Die App ist für Fitness und Freizeit gedacht, nicht zum Erkennen, Behandeln oder Vorbeugen von Krankheiten oder Verletzungen. Kläre Beschwerden, Vorerkrankungen oder eine Schwangerschaft vor dem Training ärztlich ab.
 - **Bei Schmerzen, Schwindel oder Unwohlsein:** aufhören und ärztlichen Rat holen.
-- **Keine Gewähr:** Vorschläge, Berechnungen und Quellenangaben können Fehler enthalten. Das gilt auch für Pläne, die eine KI mit dem Prompt erstellt.
 
 ## Selbst hosten und anpassen
 
@@ -189,4 +185,4 @@ Der Schwerpunkt liegt aktuell auf umfassender Gesundheit. Offen sind Erweiterung
 
 ## Lizenz
 
-[MIT](LICENSE): Du darfst den Code frei nutzen, ändern und weitergeben, solange der Lizenztext dabei bleibt. Die Software kommt ohne Gewährleistung und Haftung, soweit das gesetzlich zulässig ist.
+[MIT](LICENSE): Du darfst den Code frei nutzen, ändern und weitergeben, solange der Lizenztext dabei bleibt. Eine Garantie gibt es nicht, zur Haftung siehe [Haftungsausschluss](#haftungsausschluss).
