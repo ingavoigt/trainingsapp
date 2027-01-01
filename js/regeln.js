@@ -137,12 +137,17 @@ export function wochenbeginn(datum) {
   return d;
 }
 
-// A und B wechseln sich ab. C kommt erst, wenn in der Woche schon beide dran waren.
-// Express und Check-in stören den Wechsel nicht.
-export function naechsterTag(einheiten, heute) {
+// Die Einheiten des Plans kommen reihum dran, in der Reihenfolge der Plan-Datei und über Wochen hinweg.
+// So fällt auch in einer kurzen Woche keine dauerhaft aus. Einheiten unter `zusatz` kommen erst,
+// wenn in der Woche alle anderen schon dran waren. Express und Check-in stören die Reihenfolge nicht.
+export function naechsterTag(einheiten, heute, { tage, zusatz = [] }) {
+  const regulaer = Object.keys(tage).filter((t) => !zusatz.includes(t));
   const montag = wochenbeginn(heute);
-  const dieseWoche = einheiten.filter((e) => new Date(e.datum) >= montag);
-  if (dieseWoche.length === 2 && dieseWoche.every((e) => 'AB'.includes(e.tag))) return 'C';
-  const letzte = einheiten.findLast((e) => 'AB'.includes(e.tag));
-  return letzte?.tag === 'A' ? 'B' : 'A';
+  const dieseWoche = einheiten.filter((e) => new Date(e.datum) >= montag).map((e) => e.tag);
+  if (regulaer.every((t) => dieseWoche.includes(t))) {
+    const extra = zusatz.find((t) => !dieseWoche.includes(t));
+    if (extra) return extra;
+  }
+  const letzte = einheiten.findLast((e) => regulaer.includes(e.tag));
+  return regulaer[(regulaer.indexOf(letzte?.tag) + 1) % regulaer.length];
 }

@@ -16,12 +16,13 @@ Eine Open-Source-App für möglichst effizientes Training auf wissenschaftlicher
 
 ## Was die App kann
 
+- **Dein Plan, deine Struktur:** eine oder zehn Einheiten pro Woche, Ganzkörper, Push/Pull/Beine oder Bodybuilding-Split, mit eigenen Übungen, Wiederholungsbereichen und Pausen.
 - **Krafttraining:** führt Satz für Satz durch die Einheit, mit Aufwärmsätzen, Pausentimer und Übungstausch, falls ein Gerät besetzt ist.
 - **Mitdenken:** erhöht, hält oder senkt das Gewicht je nach deinen letzten Einheiten. Stockt eine Übung, folgt erst eine leichtere Einheit, dann ein Übungswechsel.
 - **Startgewichte:** tastet sich bei neuen Übungen mit dir heran. Wer seine Gewichte kennt, trägt sie ein.
 - **Express:** Du gibst deine Zeit an, die App stellt daraus das sinnvollste Training zusammen.
 - **Mobilität:** 8 Minuten für den ganzen Körper, ohne Geräte, mit animierten Figuren zum Mitmachen.
-- **Cardio:** ein Haken pro Woche, mit Richtwerten, was zählt.
+- **Cardio:** zum Abhaken, so oft pro Woche, wie dein Plan es vorsieht.
 - **Fortschritt:** Wochenziel, Bestleistungen und Kraftkurven.
 - **Check-in:** Kommst du bei mindestens der Hälfte deiner Übungen trotz leichterer Einheit nicht weiter, schlägt die App eine Testeinheit und einen neuen Plan vor. Einen festen Kalender gibt es dafür nicht.
 
@@ -53,7 +54,8 @@ ABLAUF
 1. Interviewe mich zuerst. Stelle immer nur eine Frage auf einmal und hake nach, wenn etwas unklar ist. Frage nach:
    - Zielen und Prioritäten (z. B. bestimmte Muskelgruppen, Kraft, allgemeine Gesundheit)
    - Trainingserfahrung und aktuellem Stand
-   - Trainingstagen pro Woche und Zeit pro Einheit
+   - Einheiten pro Woche (auch mehr als eine pro Tag ist möglich) und Zeit pro Einheit
+   - Gewünschter Aufteilung, falls ich eine habe (z. B. Ganzkörper, Push/Pull/Beine, einzelne Muskelgruppen), und Cardio
    - Verletzungen, Schmerzen, Erkrankungen und ärztlichen Vorgaben
    - Geräten, die ich nutzen kann, und Übungen, die ich nicht mag
    - Gewichten, die ich schon kenne (mit Wiederholungen)
@@ -65,27 +67,46 @@ ABLAUF
 Bei Warnzeichen oder ungeklärten Beschwerden: Rate mir zu ärztlicher Abklärung und plane nichts, was sie provozieren könnte.
 
 WAS DIE APP SELBST MACHT
-Wiederholungsbereiche, Gewichtssteigerung, Aufwärmsätze, Mobilität und Cardio. Plane also nur Krafttraining.
+Gewichtssteigerung, Entlastung, Aufwärmsätze und eine Mobilitätsroutine. Plane Aufteilung, Übungen, Sätze, Wiederholungsbereiche, Pausen und die Anzahl der Cardio-Einheiten.
 
 REGELN FÜR DEN PLAN
-- Es gibt genau drei Ganzkörpereinheiten: A, B und C. A und B wechseln sich ab. C kommt nur, wenn ich in einer Woche schon zweimal trainiert habe. Plane so, dass A und B zusammen auch ohne C ausreichen.
-- Wichtige Übungen zuerst. Die erste Übung jeder Muskelgruppe (Beine, Zug, Druck) in A und B nutzt die App als Test im Check-in.
-- Jede Übung höchstens einmal pro Einheit.
-- Verwende nur diese Übungs-IDs, genau so geschrieben:
-  Beine: hipthrust (Hip Thrust Maschine), beinpresse, splitsquat (Bulgarian Split Squat), stepup, ausfallschritt (rückwärts), hueftstrecken (am Kabel), kickback_maschine, abduktion (Maschine), abduktion_kabel, beinbeuger (sitzend), beinbeuger_liegend
-  Zug: rudern (Maschine, brustgestützt), rudern_kabel, rudern_bank (Kurzhanteln auf Schrägbank), latzug, latzug_kabel (einarmig)
-  Druck: brustpresse (Maschine), schraegbank (Kurzhanteln), liegestuetz, schulterpresse (Maschine), schulter_kh (Kurzhanteln, sitzend)
+- Anzahl, Namen, Reihenfolge und Inhalt der Einheiten sind völlig frei. Richte alles nach mir aus, nicht nach dem Beispiel. Passt mein Wunsch nicht zu meinem Stand oder meiner Erholung, sage es und schlage eine Alternative vor, die Entscheidung liegt bei mir.
+- Die App geht die Einheiten in der Reihenfolge der Datei reihum durch und macht in der nächsten Woche dort weiter. Achte darauf, dass Muskelgruppen zwischen aufeinanderfolgenden Einheiten genug Erholung haben.
+- Wichtige Übungen zuerst. Die erste Übung jeder Muskelgruppe in einer Einheit nutzt die App als Test im Check-in (höchstens sechs insgesamt).
+- Jede Übung höchstens einmal pro Einheit, in verschiedenen Einheiten gern mehrfach.
+
+ÜBUNGEN IM KATALOG (IDs genau so schreiben)
+Standard sind 8–12 Wiederholungen, bei abduktion und abduktion_kabel 12–20.
+  Gruppe beine: hipthrust (Hip Thrust Maschine), beinpresse, splitsquat (Bulgarian Split Squat), stepup, ausfallschritt (rückwärts), hueftstrecken (am Kabel), kickback_maschine, abduktion (Maschine), abduktion_kabel, beinbeuger (sitzend), beinbeuger_liegend
+  Gruppe zug: rudern (Maschine, brustgestützt), rudern_kabel, rudern_bank (Kurzhanteln auf Schrägbank), latzug, latzug_kabel (einarmig)
+  Gruppe druck: brustpresse (Maschine), schraegbank (Kurzhanteln), liegestuetz, schulterpresse (Maschine), schulter_kh (Kurzhanteln, sitzend)
+
+EIGENE ÜBUNGEN (Feld "uebungen")
+Fehlt eine Übung, ergänze sie. Die ID besteht aus Kleinbuchstaben, Ziffern und _. Angaben:
+- name, gruppe: Pflicht. gruppe ist beine, zug, druck oder eine eigene, z. B. "arme". Die App wärmt einmal pro Gruppe auf
+- bereich: Wiederholungen [min, max], sonst [8, 12]
+- schritt: kleinste Gewichtsstufe in kg, sonst 2.5
+- hinweis: ein kurzer Satz zur Ausführung und dazu, wie das Gewicht eingetragen wird
+- alternativen: IDs ähnlicher Übungen zum Tauschen
+- pause: eigene Pause in Sekunden
+- isolation: true, wenn nur ein Gelenk arbeitet. einseitig: true, wenn jede Seite einzeln trainiert wird. maschine: true, wenn sich Gewichte je nach Gerätemodell unterscheiden
+- start: 0 bei Übungen mit Körpergewicht
+Übungen aus dem Katalog kannst du genauso anpassen. Nenne dann nur, was sich ändert, z. B. "beinpresse": { "bereich": [5, 8], "pause": 180 }.
 
 FELDER
 - art, version: immer "plan" und 1
 - name: wie mich die App begrüßt
 - stand: heutiges Datum, JJJJ-MM-TT
-- pauseSekunden: Pause zwischen den Sätzen
+- wochenziel: Krafteinheiten pro Woche. Darf kleiner oder größer sein als die Anzahl der Einheiten in tage
+- cardio: Cardio-Einheiten pro Woche, 0 blendet Cardio aus
+- pauseSekunden: übliche Pause zwischen den Sätzen
 - einstieg: In den ersten "einheiten" Trainings wird nur der "anteil" der Sätze gemacht. Für Erfahrene: einheiten 0, anteil 1
 - koerper: kg und geschlecht ("w" oder "m"). Weglassen, wenn ich es nicht angeben will
-- startgewichte: nur Gewichte, die ich kenne und mit denen ich etwa 8–12 Wiederholungen schaffe, in kg. Kurzhanteln: bei rudern_bank, schraegbank und schulter_kh pro Hantel, bei splitsquat, stepup und ausfallschritt insgesamt. Kabelübungen mit einem Bein oder Arm: pro Seite. Nichts schätzen, sonst {}
+- startgewichte: nur Gewichte, die ich kenne und mit denen ich den Wiederholungsbereich der Übung schaffe, in kg. Kurzhanteln: bei rudern_bank, schraegbank und schulter_kh pro Hantel, bei splitsquat, stepup und ausfallschritt insgesamt. Kabelübungen mit einem Bein oder Arm: pro Seite. Nichts schätzen, sonst {}
 - vorrang: Übungs-IDs, die bei wenig Zeit zuerst kommen sollen, sonst []
-- tage: pro Einheit eine Liste aus [Übungs-ID, Anzahl Sätze]
+- zusatz: Namen von Einheiten, die erst drankommen, wenn in der Woche alle anderen erledigt sind, sonst []
+- uebungen: eigene oder angepasste Übungen, sonst {}
+- tage: pro Einheit ein Name und eine Liste aus [Übungs-ID, Anzahl Sätze]. Kurze Namen wählen, nicht "Express" oder "Check-in"
 
 BEISPIEL (nur das Format, nicht der Inhalt)
 {
@@ -93,15 +114,21 @@ BEISPIEL (nur das Format, nicht der Inhalt)
   "version": 1,
   "name": "Alex",
   "stand": "2027-01-01",
+  "wochenziel": 4,
+  "cardio": 1,
   "pauseSekunden": 120,
   "einstieg": { "einheiten": 4, "anteil": 0.67 },
   "koerper": { "kg": 75, "geschlecht": "m" },
   "startgewichte": { "latzug": 50 },
   "vorrang": ["beinpresse", "rudern"],
+  "zusatz": [],
+  "uebungen": {
+    "bizepscurl": { "name": "Bizepscurl am Kabel", "gruppe": "arme", "bereich": [10, 15], "schritt": 2.5, "hinweis": "Ellbogen bleiben am Körper.", "pause": 90, "isolation": true },
+    "beinpresse": { "bereich": [6, 10], "pause": 180 }
+  },
   "tage": {
-    "A": [["beinpresse", 3], ["rudern", 3], ["brustpresse", 3], ["beinbeuger", 2]],
-    "B": [["splitsquat", 3], ["latzug", 3], ["schulterpresse", 3], ["abduktion", 2]],
-    "C": [["hipthrust", 3], ["rudern_kabel", 2], ["schraegbank", 2]]
+    "Oberkörper": [["rudern", 3], ["brustpresse", 3], ["latzug", 3], ["schulterpresse", 2], ["bizepscurl", 2]],
+    "Unterkörper": [["beinpresse", 3], ["splitsquat", 3], ["beinbeuger", 3], ["abduktion", 2]]
   }
 }
 

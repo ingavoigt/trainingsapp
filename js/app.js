@@ -1,6 +1,6 @@
 // Anzeige und Bedienung. Ablauf: Aktion ändert `daten`, dann sichern und neu zeichnen.
 
-import { UEBUNGEN } from './uebungen.js';
+import { UEBUNGEN, uebungenSetzen } from './uebungen.js';
 import { vorschlag, aufwaermsaetze, sollSaetze, naechsterTag, wochenbeginn, arbeitsgewicht, umrechnen } from './regeln.js';
 import { staerkerAls, kurven, wochenInFolge } from './fortschritt.js';
 import { testgewicht, naechstesGewicht, ANTWORTEN } from './startwerte.js';
@@ -9,6 +9,7 @@ import { MOBILITAET, ROUTINE, figur, schritte, dauer } from './mobilitaet.js';
 import { laden, sichern, alsDatei, einlesen } from './speicher.js';
 
 let daten = laden();
+uebungenSetzen(daten.uebungen);
 let ansicht = 'training';
 let offen = -1;         // Übung im Vordergrund, -1 = keine
 let zusatz = null;      // ausgeklappt unter der Übung: 'info' oder 'tausch'
@@ -47,6 +48,10 @@ function bekannteGewichte() {
     const letzte = daten.einheiten.flatMap((e) => e.uebungen).findLast((u) => u.uebung === uebung && u.saetze.length);
     return { uebung, kg: letzte ? arbeitsgewicht(letzte) : bekanntesGewicht(uebung) };
   }).filter((b) => b.kg);
+}
+
+function pauseStarten(u) {
+  pauseEnde = Date.now() + (UEBUNGEN[u.uebung].pause ?? daten.plan.pauseSekunden) * 1000;
 }
 
 // Alle Übungen des Plans mit dauerhaftem Ersatz: [{ geplant, uebung, saetze }]
@@ -114,7 +119,7 @@ const expressAuswahl = () => expressPlan({
 
 // Ein Satz pro Übung bis ans Limit. Übungen ohne Verlauf werden stattdessen herangetastet.
 function checkinStarten() {
-  starteMit('Check-in', checkinUebungen(daten.plan.tage).map((id) => [id, 1]));
+  starteMit('Check-in', checkinUebungen(daten.plan).map((id) => [id, 1]));
 }
 
 const checkinStatus = () => checkinStand({
@@ -215,30 +220,32 @@ const CARDIO = [
 
 function ansichtWoche() {
   const geschafft = dieseWoche(daten.einheiten);
-  const ziel = Object.keys(daten.plan.tage).length;
-  const ausdauerFertig = dieseWoche(daten.ausdauer).length > 0;
+  const ziel = daten.plan.wochenziel ?? Object.keys(daten.plan.tage).length;
+  const cardioZiel = daten.plan.cardio ?? 1;
+  const cardio = dieseWoche(daten.ausdauer).length;
+  const ausdauerFertig = cardio >= cardioZiel;
   const komplett = geschafft.length >= ziel && ausdauerFertig;
   return `<section class="karte woche ${komplett ? 'komplett' : ''}">
     <h2>${komplett ? 'Woche komplett! 🎉' : 'Diese Woche'}</h2>
     <div class="kreise">${Array.from({ length: Math.max(ziel, geschafft.length) }, (_, n) => `<span class="kreis ${n < geschafft.length ? 'voll' : ''} ${n === geschafft.length - 1 ? frisch('woche') : ''}">${n < geschafft.length ? '✓' : n + 1}</span>`).join('')}</div>
-    <div class="cardio"><button class="abhaken" data-aktion="${ausdauerFertig ? 'ausdauer-zurueck' : 'ausdauer'}" aria-pressed="${ausdauerFertig}">
-      <span class="kreis ${ausdauerFertig ? 'voll' : ''} ${frisch('ausdauer')}">${ausdauerFertig ? '✓' : '🏃‍♀️'}</span><span>1 × Cardio</span></button>
-      <button class="rund" data-aktion="cardio-info" aria-label="Was zählt als Cardio?" aria-pressed="${cardioInfo}">i</button></div>
+    ${cardioZiel ? `<div class="cardio"><button class="abhaken" data-aktion="${ausdauerFertig ? 'ausdauer-zurueck' : 'ausdauer'}" aria-pressed="${ausdauerFertig}">
+      <span class="kreis ${ausdauerFertig ? 'voll' : ''} ${frisch('ausdauer')}">${ausdauerFertig ? '✓' : cardio ? `${cardio}/${cardioZiel}` : '🏃‍♀️'}</span><span>${cardioZiel} × Cardio</span></button>
+      <button class="rund" data-aktion="cardio-info" aria-label="Was zählt als Cardio?" aria-pressed="${cardioInfo}">i</button></div>` : ''}
     ${cardioInfo ? `<dl class="beispiele">${CARDIO.map(([wie, was]) => `<dt>${wie}</dt><dd>${was}</dd>`).join('')}</dl>` : ''}
   </section>`;
 }
 
 function ansichtStart() {
-  const empfohlen = naechsterTag(daten.einheiten, new Date());
+  const empfohlen = naechsterTag(daten.einheiten, new Date(), daten.plan);
   const stand = checkinStatus();
   const andere = Object.keys(daten.plan.tage).filter((t) => t !== empfohlen);
   return `${ansichtWoche()}${stand ? ansichtCheckin(stand) : ''}
     <section class="karte">
-      <h2>Einheit ${esc(empfohlen)}</h2>
+      <h2>${esc(titelVon(empfohlen))}</h2>
       <ul class="liste">${daten.plan.tage[empfohlen].map(([id]) => `<li>${esc(UEBUNGEN[daten.ersatz[id] ?? id].name)}</li>`).join('')}</ul>
       <button class="haupt gross" data-aktion="starten" data-wert="${esc(empfohlen)}">Starten</button>
     </section>
-    <div class="reihe">${andere.map((t) => `<button data-aktion="starten" data-wert="${esc(t)}">Einheit ${esc(t)}</button>`).join('')}</div>
+    <div class="andere">${andere.map((t) => `<button data-aktion="starten" data-wert="${esc(t)}">${esc(titelVon(t))}</button>`).join('')}</div>
     ${minuten ? ansichtExpress() : '<button class="breit" data-aktion="express" data-wert="40">⚡ Wenig Zeit? Express</button>'}`;
 }
 
@@ -526,7 +533,7 @@ const AKTIONEN = {
     const { kg } = u.saetze[0];
     if (kg === null) { melden('Gewicht eintragen'); return; }
     const neuesGewicht = naechstesGewicht(kg, antwort, info.schritt);
-    pauseEnde = Date.now() + daten.plan.pauseSekunden * 1000;
+    pauseStarten(u);
     if (antwort.weiter) {
       u.saetze[0].kg = neuesGewicht;
       u.testNr = (u.testNr ?? 1) + 1;
@@ -556,7 +563,7 @@ const AKTIONEN = {
     s.fertig = true;
     // Der eben geschaffte Satz ist die beste Vorbelegung für die noch offenen.
     for (const rest of u.saetze.slice(j + 1)) if (!rest.fertig) Object.assign(rest, { kg: s.kg, wdh: s.wdh });
-    pauseEnde = Date.now() + daten.plan.pauseSekunden * 1000;
+    pauseStarten(u);
     if (u.pruefung) { u.reserve = 0; weiter(); neu = `uebung${i}`; } // war schon bis ans Limit, keine Frage nötig
   },
   'satz-zurueck': ({ i, j }) => { daten.aktiv.uebungen[i].saetze[j].fertig = false; },
@@ -639,6 +646,7 @@ document.addEventListener('change', async (ev) => {
         : `Alle Daten ersetzen? Einheiten in der Sicherung: ${neu.daten.einheiten.length}.`;
       if (!await frage(text, neu.art === 'plan' ? 'Übernehmen' : 'Ersetzen')) { zeichnen(); return; }
       daten = neu.daten;
+      uebungenSetzen(daten.uebungen);
       ansicht = 'training';
       melden(neu.art === 'plan' ? 'Plan übernommen.' : 'Wiederhergestellt.');
     } catch (fehler) { melden(`Import nicht möglich: ${fehler.message}`); return; }

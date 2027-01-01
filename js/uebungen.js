@@ -9,6 +9,7 @@
 // isolation: bewegt nur ein Gelenk, im Express-Training nachrangig
 // start: Startgewicht, falls die Plan-Datei keins nennt
 // maschine: Verlauf wird pro Gerätemodell getrennt geführt
+// pause: eigene Pausenlänge in Sekunden, sonst gilt die aus dem Plan
 // alternativen: trainieren überwiegend dieselben Muskeln
 export const UEBUNGEN = {
   hipthrust: {
@@ -117,3 +118,17 @@ export const UEBUNGEN = {
     alternativen: ['schulterpresse'],
   },
 };
+
+// ---------- Eigenes aus der Plan-Datei ----------
+
+const BASIS = structuredClone(UEBUNGEN);
+export const imKatalog = (id) => Object.hasOwn(BASIS, id);
+
+// Ein Plan darf Übungen ergänzen oder einzelne Angaben des Katalogs ändern, etwa den Wiederholungsbereich.
+export function uebungenSetzen(eigene = {}) {
+  for (const id of Object.keys(UEBUNGEN)) delete UEBUNGEN[id];
+  Object.assign(UEBUNGEN, structuredClone(BASIS));
+  for (const [id, u] of Object.entries(eigene)) {
+    UEBUNGEN[id] = { bereich: [8, 12], schritt: 2.5, hinweis: '', alternativen: [], ...UEBUNGEN[id], ...u };
+  }
+}

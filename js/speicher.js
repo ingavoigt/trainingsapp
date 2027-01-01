@@ -1,4 +1,4 @@
-import { UEBUNGEN } from './uebungen.js';
+import { imKatalog } from './uebungen.js';
 
 // Daten liegen nur auf diesem Gerät (localStorage). Backup und Check-in laufen über Export/Import.
 
@@ -9,6 +9,7 @@ const LEER = {
   plan: null,      // persönlicher Trainingsplan aus der Plan-Datei
   einheiten: [],   // abgeschlossene Einheiten, älteste zuerst
   aktiv: null,     // laufende Einheit, überlebt Schließen der App
+  uebungen: {},    // eigene Übungen aus Plänen, auch aus früheren, weil der Verlauf sie noch braucht
   ersatz: {},      // geplante uebungId -> dauerhaft gewählte uebungId
   geraete: {},     // uebungId -> zuletzt benutztes Gerätemodell
   ausdauer: [],    // { datum, text }
@@ -35,22 +36,56 @@ export function alsDatei(daten) {
 export function ausText(text) {
   const daten = JSON.parse(text);
   if (daten?.version !== 1 || !Array.isArray(daten.einheiten)) throw new Error('Das ist keine Sicherung dieser App.');
+  if (daten.plan) pruefePlan(daten.plan);
+  pruefeUebungen(daten.uebungen ?? {});
   return { ...structuredClone(LEER), ...daten };
 }
 
 // Nimmt beide Dateiarten an: einen neuen Plan (Verlauf bleibt) oder eine ganze Sicherung (ersetzt alles).
 export function einlesen(text, daten) {
-  if (JSON.parse(text)?.art !== 'plan') return { art: 'sicherung', daten: ausText(text) };
-  // Dauerhafte Übungswechsel bezogen sich auf den alten Plan.
-  return { art: 'plan', daten: { ...daten, plan: pruefePlan(JSON.parse(text)), ersatz: {}, planSeit: new Date().toISOString(), checkinSpaeter: null } };
+  const datei = JSON.parse(text);
+  if (datei?.art !== 'plan') return { art: 'sicherung', daten: ausText(text) };
+  const plan = pruefePlan(datei);
+  // Änderungen am Katalog gelten nur für den Plan, der sie nennt. Eigene Übungen bleiben bekannt.
+  const frueher = Object.entries(daten.uebungen ?? {}).filter(([id]) => !imKatalog(id));
+  return { art: 'plan', daten: {
+    ...daten, plan, uebungen: { ...Object.fromEntries(frueher), ...plan.uebungen },
+    ersatz: {}, // dauerhafte Übungswechsel bezogen sich auf den alten Plan
+    planSeit: new Date().toISOString(), checkinSpaeter: null,
+  } };
 }
 
+const pruefe = (ok, text) => { if (!ok) throw new Error(text); };
+const ganz = (n, min, max) => Number.isInteger(n) && n >= min && n <= max;
+
+function pruefeUebungen(uebungen) {
+  for (const [id, u] of Object.entries(uebungen)) {
+    const falsch = (was) => `Übung „${id}“: ${was}.`;
+    pruefe(/^[a-z][a-z0-9_]*$/.test(id), falsch('ID nur aus Kleinbuchstaben, Ziffern und _'));
+    pruefe(imKatalog(id) || (u.name && u.gruppe), falsch('name und gruppe fehlen'));
+    pruefe(!u.bereich || (ganz(u.bereich[0], 1, 100) && ganz(u.bereich[1], u.bereich[0], 100)), falsch('bereich ist ungültig'));
+    pruefe(u.schritt === undefined || u.schritt > 0, falsch('schritt ist ungültig'));
+    pruefe(u.pause === undefined || u.pause > 0, falsch('pause ist ungültig'));
+    const fremd = (u.alternativen ?? []).find((a) => !imKatalog(a) && !Object.hasOwn(uebungen, a));
+    pruefe(!fremd, falsch(`Alternative „${fremd}“ ist unbekannt`));
+  }
+}
+
+// Anzahl, Namen und Inhalt der Einheiten sind frei.
 export function pruefePlan(plan) {
-  const vollstaendig = plan.version === 1 && plan.pauseSekunden > 0 && plan.einstieg && plan.startgewichte
-    && plan.tage?.A?.length && plan.tage?.B?.length && plan.tage?.C?.length;
-  if (!vollstaendig) throw new Error('Die Plan-Datei ist unvollständig.');
-  const ids = [...Object.values(plan.tage).flat().map(([id]) => id), ...Object.keys(plan.startgewichte), ...(plan.vorrang ?? [])];
-  const unbekannt = ids.find((id) => !UEBUNGEN[id]);
-  if (unbekannt) throw new Error(`Übung „${unbekannt}“ kennt diese App-Version noch nicht.`);
+  const einheiten = Object.entries(plan.tage ?? {});
+  pruefe(plan.version === 1 && plan.pauseSekunden > 0 && plan.einstieg && plan.startgewichte && einheiten.length, 'Die Plan-Datei ist unvollständig.');
+  pruefeUebungen(plan.uebungen ?? {});
+  for (const [tag, liste] of einheiten) {
+    pruefe(!['Express', 'Check-in'].includes(tag), `„${tag}“ ist als Name für eine Einheit schon vergeben.`);
+    pruefe(Array.isArray(liste) && liste.length && liste.every((x) => ganz(x?.[1], 1, 20)), `Einheit „${tag}“ ist ungültig.`);
+  }
+  const ids = [...einheiten.flatMap(([, liste]) => liste.map(([id]) => id)), ...Object.keys(plan.startgewichte), ...(plan.vorrang ?? [])];
+  const unbekannt = ids.find((id) => !imKatalog(id) && !Object.hasOwn(plan.uebungen ?? {}, id));
+  pruefe(!unbekannt, `Übung „${unbekannt}“ ist unbekannt.`);
+  const zusatz = plan.zusatz ?? [];
+  pruefe(zusatz.every((t) => Object.hasOwn(plan.tage, t)) && zusatz.length < einheiten.length, 'Die Angabe „zusatz“ ist ungültig.');
+  pruefe(plan.wochenziel === undefined || ganz(plan.wochenziel, 1, 21), 'Die Angabe „wochenziel“ ist ungültig.');
+  pruefe(plan.cardio === undefined || ganz(plan.cardio, 0, 14), 'Die Angabe „cardio“ ist ungültig.');
   return plan;
 }

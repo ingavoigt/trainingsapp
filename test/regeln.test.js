@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { vorschlag, sollSaetze, naechsterTag, runde, umrechnen, aufwaermsaetze } from '../js/regeln.js';
-import { UEBUNGEN } from '../js/uebungen.js';
+import { UEBUNGEN, uebungenSetzen } from '../js/uebungen.js';
 import { einlesen } from '../js/speicher.js';
 import { staerkerAls, kurven, wochenInFolge } from '../js/fortschritt.js';
 import { testgewicht, naechstesGewicht, ANTWORTEN } from '../js/startwerte.js';
@@ -131,15 +131,31 @@ test('Aufwärmen nur vor der ersten Übung einer Muskelgruppe', () => {
   assert.equal(aufwaermsaetze(null, u, [])[0].kg, null);
 });
 
-test('A und B wechseln, C ist dritte Einheit der Woche', () => {
+const ABC = { tage: { A: 1, B: 1, C: 1 }, zusatz: ['C'] };
+
+test('Zusatzeinheit kommt erst, wenn die anderen in der Woche dran waren', () => {
   // 2027-03-01 ist ein Montag
   const e = (datum, tag) => ({ datum, tag });
-  assert.equal(naechsterTag([], HEUTE), 'A');
-  assert.equal(naechsterTag([e('2027-02-26', 'A')], HEUTE), 'B');
+  assert.equal(naechsterTag([], HEUTE, ABC), 'A');
+  assert.equal(naechsterTag([e('2027-02-26', 'A')], HEUTE, ABC), 'B');
   const freitag = new Date('2027-03-05T18:00:00');
   const woche = [e('2027-03-01T18:00:00', 'B'), e('2027-03-03T18:00:00', 'A')];
-  assert.equal(naechsterTag(woche, freitag), 'C');
-  assert.equal(naechsterTag([...woche, e('2027-03-05T18:00:00', 'C')], new Date('2027-03-08T18:00:00')), 'B');
+  assert.equal(naechsterTag(woche, freitag, ABC), 'C');
+  assert.equal(naechsterTag([...woche, e('2027-03-05T18:00:00', 'C')], freitag, ABC), 'B');
+  assert.equal(naechsterTag([...woche, e('2027-03-05T18:00:00', 'C')], new Date('2027-03-08T18:00:00'), ABC), 'B');
+});
+
+test('Beliebig viele Einheiten laufen reihum, auch über Wochen und nach einem Planwechsel', () => {
+  for (let n = 1; n <= 8; n += 1) {
+    const namen = Array.from({ length: n }, (_, i) => `Tag ${i + 1}`);
+    const p = { tage: Object.fromEntries(namen.map((t) => [t, []])) };
+    const einheiten = [{ datum: '2027-02-01', tag: 'gibt es nicht mehr' }];
+    for (let i = 0; i < 2 * n; i += 1) {
+      const tag = naechsterTag(einheiten, HEUTE, p);
+      assert.equal(tag, namen[i % n]);
+      einheiten.push({ datum: new Date(HEUTE - (40 - i) * 864e5 / 2).toISOString(), tag });
+    }
+  }
 });
 
 test('Runden ohne Gleitkommareste', () => {
@@ -266,7 +282,7 @@ test('Express: gestern trainierte Muskelgruppen kommen später', () => {
 test('Express stört den Wechsel von A und B nicht', () => {
   const e = (datum, tag) => ({ datum, tag });
   const mittwoch = new Date('2027-03-03T18:00:00');
-  assert.equal(naechsterTag([e('2027-03-01T18:00:00', 'A'), e('2027-03-02T18:00:00', 'Express')], mittwoch), 'B');
+  assert.equal(naechsterTag([e('2027-03-01T18:00:00', 'A'), e('2027-03-02T18:00:00', 'Express')], mittwoch, ABC), 'B');
 });
 
 // werte: pro Übung die Wiederholungen mit 40 kg, eine Zahl je Einheit
@@ -293,14 +309,53 @@ test('Check-in: verschieben, neuer Plan zählt neu, danach planen', () => {
   assert.equal(stand(e, { spaeter: '2027-03-10' }), null);
   assert.equal(stand(e, { planSeit: HEUTE }), null);
   assert.equal(stand([...e, { tag: 'Check-in', datum: HEUTE.toISOString(), uebungen: [] }]), 'planen');
-  assert.deepEqual(checkinUebungen({ A: [['hipthrust', 3], ['beinpresse', 3], ['rudern', 3]], B: [['splitsquat', 3], ['rudern', 3]] }), ['hipthrust', 'rudern', 'splitsquat']);
+  assert.deepEqual(checkinUebungen({ tage: { A: [['hipthrust', 3], ['beinpresse', 3], ['rudern', 3]], B: [['splitsquat', 3], ['rudern', 3]] } }), ['hipthrust', 'rudern', 'splitsquat']);
+});
+
+test('Achter-Split mit eigenen Übungen, Gruppen und Bereichen', () => {
+  const split = {
+    ...plan, wochenziel: 8, cardio: 2,
+    uebungen: {
+      bizepscurl: { name: 'Bizepscurl', gruppe: 'arme', bereich: [10, 15], schritt: 1, isolation: true, pause: 60 },
+      beinpresse: { bereich: [5, 8] },
+    },
+    tage: Object.fromEntries(Array.from({ length: 8 }, (_, i) => [`Einheit ${i + 1}`, [['beinpresse', 4], ['bizepscurl', 3], ['rudern', 4], ['brustpresse', 4]]])),
+  };
+  const { daten } = einlesen(JSON.stringify(split), { version: 1, einheiten: [] });
+  uebungenSetzen(daten.uebungen);
+  assert.deepEqual(UEBUNGEN.beinpresse.bereich, [5, 8]);
+  assert.equal(UEBUNGEN.beinpresse.name, 'Beinpresse, tief');
+  assert.ok(checkinUebungen(split).includes('bizepscurl') && checkinUebungen(split).length <= 6);
+  assert.ok(expressPlan({ minuten: 60, kandidaten: [{ geplant: 'bizepscurl', uebung: 'bizepscurl', saetze: 3 }], einheiten: [], heute: HEUTE, pause: 120 }).length);
+
+  // Nächster Plan ohne sie: eigene Übung bleibt für den Verlauf bekannt, die Katalogänderung verfällt.
+  const danach = einlesen(JSON.stringify(plan), daten).daten;
+  uebungenSetzen(danach.uebungen);
+  assert.equal(UEBUNGEN.bizepscurl.name, 'Bizepscurl');
+  assert.deepEqual(UEBUNGEN.beinpresse.bereich, [8, 12]);
+  uebungenSetzen();
+  assert.equal(UEBUNGEN.bizepscurl, undefined);
+});
+
+test('ungültige Angaben im Plan werden mit Begründung abgelehnt', () => {
+  const mit = (x) => () => einlesen(JSON.stringify({ ...plan, ...x }), {});
+  assert.throws(mit({ tage: {} }), /unvollständig/);
+  assert.throws(mit({ tage: { Express: [['rudern', 3]] } }), /vergeben/);
+  assert.throws(mit({ tage: { A: [['rudern', 0]] } }), /ungültig/);
+  assert.throws(mit({ tage: { A: [['constructor', 3]] } }), /unbekannt/);
+  assert.throws(mit({ zusatz: ['X'] }), /zusatz/);
+  assert.throws(mit({ wochenziel: 0 }), /wochenziel/);
+  assert.throws(mit({ uebungen: { 'x" onclick="': { name: 'X', gruppe: 'x' } } }), /Kleinbuchstaben/);
+  assert.throws(mit({ uebungen: { neu: { name: 'Neu' } } }), /gruppe/);
+  assert.throws(mit({ uebungen: { neu: { name: 'Neu', gruppe: 'x', bereich: [12, 8] } } }), /bereich/);
+  assert.throws(mit({ uebungen: { neu: { name: 'Neu', gruppe: 'x', alternativen: ['weg'] } } }), /weg/);
 });
 
 test('README: Beispielplan lässt sich laden, der Prompt nennt genau die vorhandenen Übungen', () => {
   const prompt = readFileSync(new URL('../README.md', import.meta.url), 'utf8').match(/````text\n([\s\S]*?)````/)[1];
   const beispiel = prompt.slice(prompt.indexOf('\n{\n') + 1, prompt.lastIndexOf('}') + 1);
   assert.equal(einlesen(beispiel, {}).art, 'plan');
-  const liste = prompt.match(/  Beine: [\s\S]*?(?=\n\nFELDER)/)[0].replace(/\([^)]*\)/g, '');
-  const ids = [...liste.matchAll(/[a-z]+(_[a-z]+)?/g)].map((m) => m[0]).filter((w) => !['eine', 'ug', 'ruck'].includes(w));
+  const liste = prompt.match(/  Gruppe beine: [\s\S]*?(?=\n\nEIGENE)/)[0].replace(/\([^)]*\)|Gruppe \w+:/g, '');
+  const ids = [...liste.matchAll(/[a-z]+(_[a-z]+)?/g)].map((m) => m[0]);
   assert.deepEqual(ids.sort(), Object.keys(UEBUNGEN).sort());
 });

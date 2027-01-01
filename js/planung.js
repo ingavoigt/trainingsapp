@@ -24,6 +24,7 @@ const zeitFuer = (k, saetze, aufwaermen, pause) => WECHSEL
 // Gespart wird an Übungen und Sätzen, nicht an Gewicht oder Pausen.
 export function expressPlan({ minuten, kandidaten, einheiten, heute, pause, vorrang = [], maxSaetze = 3 }) {
   const gruppe = (id) => UEBUNGEN[id].gruppe;
+  const pauseFuer = (id) => UEBUNGEN[id].pause ?? pause;
   const tageSeit = (passt) => {
     const letzte = einheiten.findLast((e) => e.uebungen.some((u) => UEBUNGEN[u.uebung] && passt(u.uebung)));
     return letzte ? (new Date(heute) - new Date(letzte.datum)) / TAG_MS : Infinity;
@@ -53,24 +54,27 @@ export function expressPlan({ minuten, kandidaten, einheiten, heute, pause, vorr
     const aufwaermen = !wahl.length ? 2 : schonDa(k) ? 0 : 1;
     // Unter 25 Minuten lieber zwei Muskelgruppen als eine mit drei Sätzen.
     let saetze = Math.min(vorrang.includes(k.geplant) && minuten >= 25 ? 3 : 2, maxSaetze);
-    if (zeitFuer(k, saetze, aufwaermen, pause) > rest) saetze = Math.min(2, maxSaetze);
-    const zeit = zeitFuer(k, saetze, aufwaermen, pause);
+    if (zeitFuer(k, saetze, aufwaermen, pauseFuer(k.uebung)) > rest) saetze = Math.min(2, maxSaetze);
+    const zeit = zeitFuer(k, saetze, aufwaermen, pauseFuer(k.uebung));
     if (zeit > rest) continue;
     rest -= zeit;
     wahl.push({ geplant: k.geplant, uebung: k.uebung, saetze });
   }
   for (const w of wahl) {
-    const mehr = satzzeit(w.uebung) + pause;
+    const mehr = satzzeit(w.uebung) + pauseFuer(w.uebung);
     if (w.saetze < maxSaetze && rest >= mehr) { w.saetze += 1; rest -= mehr; }
   }
   return wahl;
 }
 
-// Erste Übung jeder Muskelgruppe an Tag A und B: Daran lässt sich der Stand gut ablesen.
-export function checkinUebungen(tage) {
-  return ['A', 'B'].flatMap((t) => tage[t].map(([id]) => id)
-    .filter((id, i, alle) => alle.findIndex((x) => UEBUNGEN[x].gruppe === UEBUNGEN[id].gruppe) === i))
-    .filter((id, i, alle) => alle.indexOf(id) === i);
+// Erste Übung jeder Muskelgruppe in jeder Einheit: Daran lässt sich der Stand gut ablesen.
+// Höchstens sechs, damit es eine machbare Einheit bleibt. Jede Muskelgruppe kommt zuerst einmal dran.
+export function checkinUebungen({ tage, zusatz = [] }) {
+  const ids = Object.entries(tage).filter(([t]) => !zusatz.includes(t)).flatMap(([, liste]) => liste.map(([id]) => id)
+    .filter((id, i, alle) => alle.findIndex((x) => UEBUNGEN[x].gruppe === UEBUNGEN[id].gruppe) === i));
+  const einmal = [...new Set(ids)];
+  const rang = (id, i) => einmal.slice(0, i).filter((x) => UEBUNGEN[x].gruppe === UEBUNGEN[id].gruppe).length;
+  return einmal.map((id, i) => ({ id, rang: rang(id, i) })).sort((a, b) => a.rang - b.rang).slice(0, 6).map((x) => x.id);
 }
 
 // Steckt fest: sechs Einheiten ohne neue Bestleistung. So lange dauert es, bis regeln.js eine Entlastung
