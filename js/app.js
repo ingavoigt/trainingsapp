@@ -684,8 +684,7 @@ const AKTIONEN = {
   'mob-weiter': () => mobWeiter(true),
   fertig: () => { mobEnde(); scrollTo(0, 0); },
   thema: () => {
-    const dunkel = getComputedStyle(document.documentElement).colorScheme === 'dark'
-      || (!localStorage.getItem('thema') && matchMedia('(prefers-color-scheme: dark)').matches);
+    const dunkel = getComputedStyle(document.documentElement).colorScheme === 'dark';
     localStorage.setItem('thema', dunkel ? 'light' : 'dark');
     themaAnwenden();
   },
@@ -806,7 +805,7 @@ document.addEventListener('visibilitychange', () => {
 // Ohne eigene Wahl gilt die Einstellung des iPhones.
 function themaAnwenden() {
   const thema = localStorage.getItem('thema');
-  document.documentElement.style.colorScheme = thema ?? '';
+  if (thema) document.documentElement.dataset.thema = thema;
   const grund = { light: '#f6f4f1', dark: '#161514' };
   for (const m of document.querySelectorAll('meta[name="theme-color"]')) m.content = grund[thema ?? (m.media.includes('dark') ? 'dark' : 'light')];
 }

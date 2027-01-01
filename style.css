@@ -1,12 +1,18 @@
+/* Dunkle Farben stehen doppelt: einmal nach Systemeinstellung, einmal für den Schalter in der App.
+   light-dark() wäre kürzer, fehlt aber vor iOS 17.5, dann verschwinden alle Farben. */
 :root {
-  color-scheme: light dark;
-  --grund: light-dark(#f6f4f1, #161514);
-  --flaeche: light-dark(#ffffff, #232120);
-  --text: light-dark(#23201d, #f1eeea);
-  --leise: light-dark(#6a645d, #aaa39b);
-  --linie: light-dark(#ddd8d1, #3b3835);
-  --akzent: light-dark(#a8324f, #f08ba3);
-  --auf-akzent: light-dark(#ffffff, #2b0d15);
+  color-scheme: light;
+  --grund: #f6f4f1; --flaeche: #ffffff; --text: #23201d; --leise: #6a645d; --linie: #ddd8d1; --akzent: #a8324f; --auf-akzent: #ffffff;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-thema="light"]) {
+    color-scheme: dark;
+    --grund: #161514; --flaeche: #232120; --text: #f1eeea; --leise: #aaa39b; --linie: #3b3835; --akzent: #f08ba3; --auf-akzent: #2b0d15;
+  }
+}
+:root[data-thema="dark"] {
+  color-scheme: dark;
+  --grund: #161514; --flaeche: #232120; --text: #f1eeea; --leise: #aaa39b; --linie: #3b3835; --akzent: #f08ba3; --auf-akzent: #2b0d15;
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
