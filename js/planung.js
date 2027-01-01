@@ -1,7 +1,7 @@
 // Stellt Express-Trainings zusammen und erkennt, wann ein Check-in ansteht. Reine Funktionen.
 
 import { UEBUNGEN } from './uebungen.js';
-import { wochenbeginn } from './regeln.js';
+import { leistung, wochenbeginn } from './regeln.js';
 
 const TAG_MS = 864e5;
 const SATZ = 45;      // Sekunden pro Satz, bei einseitigen Übungen doppelt
@@ -66,12 +66,25 @@ export function checkinUebungen(tage) {
     .filter((id, i, alle) => alle.indexOf(id) === i);
 }
 
-// 'planen': Check-in gemacht, neuer Plan fehlt noch. 'faellig': acht Wochen mit dem Plan trainiert
-// oder mehrere Übungen stecken fest. Die acht Wochen sind eine Faustregel. Sonst null.
-export function checkinStand({ einheiten, planSeit, stillstand, spaeter, heute }) {
+// Steckt fest: sechs Einheiten ohne neue Bestleistung. So lange dauert es, bis regeln.js eine Entlastung
+// eingeschoben hat und drei weitere Einheiten nichts gebracht haben.
+const OHNE_BESTLEISTUNG = 6;
+
+// 'planen': Check-in gemacht, neuer Plan fehlt noch. 'faellig': mindestens zwei und mindestens die Hälfte
+// der beurteilbaren Übungen stecken fest. Dann liegt es eher am Plan als an einer einzelnen Übung, für die
+// schon der Übungswechsel da ist. Bewusst ohne Kalender: Wer Fortschritte macht, braucht keinen neuen Plan.
+export function checkinStand({ einheiten, planSeit, spaeter, heute }) {
   const seit = einheiten.filter((e) => new Date(e.datum) >= new Date(planSeit));
   if (seit.some((e) => e.tag === 'Check-in')) return 'planen';
   if (spaeter && new Date(heute) < new Date(spaeter)) return null;
-  const wochen = (new Date(heute) - new Date(planSeit)) / (7 * TAG_MS);
-  return stillstand >= 2 || (wochen >= 8 && seit.length >= 12) ? 'faellig' : null;
+
+  const reihen = new Map(); // pro Übung und Gerät, Entlastungen zählen nicht mit
+  for (const u of seit.flatMap((e) => e.uebungen)) {
+    if (!u.saetze.length || u.vorgabe.typ === 'entlasten') continue;
+    const name = `${u.uebung}|${u.geraet}`;
+    reihen.set(name, [...(reihen.get(name) ?? []), leistung(u)]);
+  }
+  const beurteilbar = [...reihen.values()].filter((r) => r.length > OHNE_BESTLEISTUNG);
+  const fest = beurteilbar.filter((r) => Math.max(...r.slice(-OHNE_BESTLEISTUNG)) <= Math.max(...r.slice(0, -OHNE_BESTLEISTUNG)));
+  return fest.length >= 2 && fest.length * 2 >= beurteilbar.length ? 'faellig' : null;
 }

@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { vorschlag, sollSaetze, naechsterTag, runde, umrechnen, aufwaermsaetze } from '../js/regeln.js';
 import { UEBUNGEN } from '../js/uebungen.js';
 import { einlesen } from '../js/speicher.js';
@@ -264,13 +265,38 @@ test('Express stört den Wechsel von A und B nicht', () => {
   assert.equal(naechsterTag([e('2027-03-01T18:00:00', 'A'), e('2027-03-02T18:00:00', 'Express')], mittwoch), 'B');
 });
 
-test('Check-in: fällig nach acht Wochen oder bei Stillstand, danach neuer Plan', () => {
-  const alle = (n, tag = 'A') => Array.from({ length: n }, (_, i) => ({ tag, datum: new Date(HEUTE - i * 3 * 864e5).toISOString() }));
-  const basis = { einheiten: alle(16), planSeit: '2027-01-01', stillstand: 0, spaeter: null, heute: HEUTE };
-  assert.equal(checkinStand(basis), 'faellig');
-  assert.equal(checkinStand({ ...basis, planSeit: '2027-02-15' }), null);
-  assert.equal(checkinStand({ ...basis, planSeit: '2027-02-15', stillstand: 2 }), 'faellig');
-  assert.equal(checkinStand({ ...basis, spaeter: '2027-03-10' }), null);
-  assert.equal(checkinStand({ ...basis, einheiten: alle(1, 'Check-in') }), 'planen');
+// werte: pro Übung die Wiederholungen mit 40 kg, eine Zahl je Einheit
+const woche = (i) => new Date(HEUTE - (20 - i) * 4 * 864e5).toISOString();
+const mitWerten = (werte, typ = () => 'halten') => Array.from({ length: Math.max(...Object.values(werte).map((w) => w.length)) }, (_, i) => ({
+  tag: 'A', datum: woche(i), uebungen: Object.entries(werte).filter(([, w]) => w[i])
+    .map(([uebung, w]) => ({ uebung, geraet: '', vorgabe: { typ: typ(i) }, saetze: [satz(40, w[i])] })),
+}));
+const stand = (einheiten, extra = {}) => checkinStand({ einheiten, planSeit: '2026-01-01', spaeter: null, heute: HEUTE, ...extra });
+const FEST = [10, 10, 10, 10, 10, 10, 10];
+const STEIGT = [8, 9, 9, 10, 10, 11, 12];
+
+test('Check-in: nur wenn mehrere Übungen feststecken, nie nach Kalender', () => {
+  assert.equal(stand(mitWerten({ rudern: FEST, latzug: FEST, beinpresse: STEIGT })), 'faellig');
+  assert.equal(stand(mitWerten({ rudern: STEIGT, latzug: STEIGT })), null);
+  assert.equal(stand(mitWerten({ rudern: FEST, latzug: STEIGT })), null);
+  assert.equal(stand(mitWerten({ rudern: FEST, latzug: FEST, beinpresse: STEIGT, brustpresse: STEIGT, beinbeuger: STEIGT })), null);
+  assert.equal(stand(mitWerten({ rudern: FEST.slice(1), latzug: FEST.slice(1) })), null); // noch zu früh
+  assert.equal(stand(mitWerten({ rudern: FEST, latzug: FEST }, (i) => (i === 3 ? 'entlasten' : 'halten'))), null);
+});
+
+test('Check-in: verschieben, neuer Plan zählt neu, danach planen', () => {
+  const e = mitWerten({ rudern: FEST, latzug: FEST });
+  assert.equal(stand(e, { spaeter: '2027-03-10' }), null);
+  assert.equal(stand(e, { planSeit: HEUTE }), null);
+  assert.equal(stand([...e, { tag: 'Check-in', datum: HEUTE.toISOString(), uebungen: [] }]), 'planen');
   assert.deepEqual(checkinUebungen({ A: [['hipthrust', 3], ['beinpresse', 3], ['rudern', 3]], B: [['splitsquat', 3], ['rudern', 3]] }), ['hipthrust', 'rudern', 'splitsquat']);
+});
+
+test('README: Beispielplan lässt sich laden, der Prompt nennt genau die vorhandenen Übungen', () => {
+  const prompt = readFileSync(new URL('../README.md', import.meta.url), 'utf8').match(/````text\n([\s\S]*?)````/)[1];
+  const beispiel = prompt.slice(prompt.indexOf('\n{\n') + 1, prompt.lastIndexOf('}') + 1);
+  assert.equal(einlesen(beispiel, {}).art, 'plan');
+  const liste = prompt.match(/  Beine: [\s\S]*?(?=\n\nFELDER)/)[0].replace(/\([^)]*\)/g, '');
+  const ids = [...liste.matchAll(/[a-z]+(_[a-z]+)?/g)].map((m) => m[0]).filter((w) => !['eine', 'ug', 'ruck'].includes(w));
+  assert.deepEqual(ids.sort(), Object.keys(UEBUNGEN).sort());
 });

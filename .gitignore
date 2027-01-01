@@ -2,3 +2,4 @@
 # Persönliche Dateien nie veröffentlichen
 training-*.json
 Trainingsplan_*.json
+.claude/

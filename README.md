@@ -1,21 +1,150 @@
 # Trainingsapp
 
-Web-App fürs iPhone, ohne Build-Schritt und ohne Abhängigkeiten. Trainingsdaten bleiben auf dem Handy.
+Eine Open-Source-App für möglichst effizientes Training auf wissenschaftlicher Grundlage: **Krafttraining, Cardio und Mobilität** in einer App. Sie schlägt Gewichte und Wiederholungen vor, passt sich deinem Fortschritt an und sagt Bescheid, wenn ein neuer Plan sinnvoll ist.
+
+**[App öffnen](https://ingavoigt.github.io/trainingsapp/)** · Oberfläche auf Deutsch · gemacht fürs iPhone
+
+> **100 % gevibe-codet mit [Claude](https://claude.com/claude-code).** Code und wissenschaftliche Recherche sind mit starker Unterstützung durch KI entstanden. Trainingslogik und Quellen wurden nicht von Fachleuten geprüft.
+
+## Was die App kann
+
+- **Krafttraining:** führt Satz für Satz durch die Einheit, mit Aufwärmsätzen, Pausentimer und Übungstausch, falls ein Gerät besetzt ist.
+- **Mitdenken:** erhöht, hält oder senkt das Gewicht je nach deinen letzten Einheiten. Stockt eine Übung, folgt erst eine leichtere Einheit, dann ein Übungswechsel.
+- **Startgewichte:** tastet sich bei neuen Übungen mit dir heran. Wer seine Gewichte kennt, trägt sie ein.
+- **Express:** Du gibst deine Zeit an, die App stellt daraus das sinnvollste Training zusammen.
+- **Mobilität:** 8 Minuten für den ganzen Körper, ohne Geräte, mit animierten Figuren zum Mitmachen.
+- **Cardio:** ein Haken pro Woche, mit Richtwerten, was zählt.
+- **Fortschritt:** Wochenziel, Bestleistungen und Kraftkurven.
+- **Check-in:** Kommst du bei mindestens der Hälfte deiner Übungen trotz leichterer Einheit nicht weiter, schlägt die App eine Testeinheit und einen neuen Plan vor. Einen festen Kalender gibt es dafür nicht.
+
+## Privacy first
+
+- Plan und Trainingsdaten liegen **nur auf deinem Gerät**. Es gibt kein Konto, kein Tracking und keinen eigenen Server.
+- Die App lädt nur ihre eigenen Dateien und läuft danach auch offline. Beim Laden sieht GitHub als Anbieter der Seite deine IP-Adresse, wie jeder Webserver.
+- Ohne Export gibt es keine Sicherung. Löschst du die App oder ihre Websitedaten, ist der Verlauf weg. Exportiere ihn regelmäßig unter „Daten“.
+- Der Plan entsteht außerhalb der App. Was du dafür einer KI erzählst, verarbeitet deren Anbieter.
+
+## Loslegen
+
+Du brauchst ein iPhone und eine KI deiner Wahl. Andere Geräte mit aktuellem Browser sollten funktionieren, sind aber nicht getestet.
+
+1. **Plan erstellen:** Kopiere den [Prompt](#prompt-für-deinen-trainingsplan) in deine KI und beantworte ihre Fragen.
+2. **Plan speichern:** Sichere die Antwort als Datei mit der Endung `.json`, zum Beispiel `Trainingsplan_Alex.json`, in „Dateien“ auf dem iPhone.
+3. **App installieren:** Öffne die [App](https://ingavoigt.github.io/trainingsapp/) in Safari, tippe auf „Teilen“ und dann auf „Zum Home-Bildschirm“.
+4. **Plan laden:** Öffne die App vom Home-Bildschirm und wähle die Plan-Datei aus.
+5. **Startgewichte eintragen (optional):** unter „Daten“. Alles andere findet die App beim ersten Training mit dir heraus.
+
+**Neuer Plan nach dem Check-in:** Exportiere deine Daten, gib sie deiner KI zusammen mit dem Prompt und lade die neue Plan-Datei unter „Daten“. Dein Verlauf bleibt erhalten.
+
+## Prompt für deinen Trainingsplan
+
+````text
+Du bist ein erfahrener Trainingswissenschaftler. Erstelle mit mir einen Trainingsplan für eine App, die den Plan als JSON-Datei einliest.
+
+ABLAUF
+1. Interviewe mich zuerst. Stelle immer nur eine Frage auf einmal und hake nach, wenn etwas unklar ist. Frage nach:
+   - Zielen und Prioritäten (z. B. bestimmte Muskelgruppen, Kraft, allgemeine Gesundheit)
+   - Trainingserfahrung und aktuellem Stand
+   - Trainingstagen pro Woche und Zeit pro Einheit
+   - Verletzungen, Schmerzen, Erkrankungen und ärztlichen Vorgaben
+   - Geräten, die ich nutzen kann, und Übungen, die ich nicht mag
+   - Gewichten, die ich schon kenne (mit Wiederholungen)
+   - Körpergewicht und Geschlecht (freiwillig, nur zum Schätzen der ersten Testgewichte)
+2. Falls ich dir einen Datenexport der App gebe: Werte zuerst den Verlauf aus (Fortschritt, Stillstand, ausgelassene Übungen, Einheit "Check-in") und frage nur, was daraus nicht hervorgeht. Behalte Übungen, die gut laufen.
+3. Fasse den Plan kurz zusammen und begründe ihn nach aktueller Studienlage. Sage ehrlich, was gut belegt ist und was eine Faustregel ist. Warte auf mein Okay.
+4. Gib danach nur das fertige JSON in einem Codeblock aus, ohne Kommentare darin.
+
+Bei Warnzeichen oder ungeklärten Beschwerden: Rate mir zu ärztlicher Abklärung und plane nichts, was sie provozieren könnte.
+
+WAS DIE APP SELBST MACHT
+Wiederholungsbereiche, Gewichtssteigerung, Aufwärmsätze, Mobilität und Cardio. Plane also nur Krafttraining.
+
+REGELN FÜR DEN PLAN
+- Es gibt genau drei Ganzkörpereinheiten: A, B und C. A und B wechseln sich ab. C kommt nur, wenn ich in einer Woche schon zweimal trainiert habe. Plane so, dass A und B zusammen auch ohne C ausreichen.
+- Wichtige Übungen zuerst. Die erste Übung jeder Muskelgruppe (Beine, Zug, Druck) in A und B nutzt die App als Test im Check-in.
+- Jede Übung höchstens einmal pro Einheit.
+- Verwende nur diese Übungs-IDs, genau so geschrieben:
+  Beine: hipthrust (Hip Thrust Maschine), beinpresse, splitsquat (Bulgarian Split Squat), stepup, ausfallschritt (rückwärts), hueftstrecken (am Kabel), kickback_maschine, abduktion (Maschine), abduktion_kabel, beinbeuger (sitzend), beinbeuger_liegend
+  Zug: rudern (Maschine, brustgestützt), rudern_kabel, rudern_bank (Kurzhanteln auf Schrägbank), latzug, latzug_kabel (einarmig)
+  Druck: brustpresse (Maschine), schraegbank (Kurzhanteln), liegestuetz, schulterpresse (Maschine), schulter_kh (Kurzhanteln, sitzend)
+
+FELDER
+- art, version: immer "plan" und 1
+- name: wie mich die App begrüßt
+- stand: heutiges Datum, JJJJ-MM-TT
+- pauseSekunden: Pause zwischen den Sätzen
+- einstieg: In den ersten "einheiten" Trainings wird nur der "anteil" der Sätze gemacht. Für Erfahrene: einheiten 0, anteil 1
+- koerper: kg und geschlecht ("w" oder "m"). Weglassen, wenn ich es nicht angeben will
+- startgewichte: nur Gewichte, die ich kenne und mit denen ich etwa 8–12 Wiederholungen schaffe, in kg. Kurzhanteln: bei rudern_bank, schraegbank und schulter_kh pro Hantel, bei splitsquat, stepup und ausfallschritt insgesamt. Kabelübungen mit einem Bein oder Arm: pro Seite. Nichts schätzen, sonst {}
+- vorrang: Übungs-IDs, die bei wenig Zeit zuerst kommen sollen, sonst []
+- tage: pro Einheit eine Liste aus [Übungs-ID, Anzahl Sätze]
+
+BEISPIEL (nur das Format, nicht der Inhalt)
+{
+  "art": "plan",
+  "version": 1,
+  "name": "Alex",
+  "stand": "2027-01-01",
+  "pauseSekunden": 120,
+  "einstieg": { "einheiten": 4, "anteil": 0.67 },
+  "koerper": { "kg": 75, "geschlecht": "m" },
+  "startgewichte": { "latzug": 50 },
+  "vorrang": ["beinpresse", "rudern"],
+  "tage": {
+    "A": [["beinpresse", 3], ["rudern", 3], ["brustpresse", 3], ["beinbeuger", 2]],
+    "B": [["splitsquat", 3], ["latzug", 3], ["schulterpresse", 3], ["abduktion", 2]],
+    "C": [["hipthrust", 3], ["rudern_kabel", 2], ["schraegbank", 2]]
+  }
+}
+
+Beginne jetzt mit deiner ersten Frage.
+````
+
+## Wissenschaftliche Grundlage
+
+| In der App | Grundlage |
+|---|---|
+| Nah ans Limit, 1–2 Wiederholungen Reserve | Muskelaufbau war in der Auswertung umso größer, je näher am Limit trainiert wurde, Kraftzuwachs nicht eindeutig ([Robinson et al. 2024](https://rke.abertay.ac.uk/en/publications/exploring-the-dose-response-relationship-between-estimated-resist/)) |
+| Express mit wenigen Sätzen und vor allem Mehrgelenkübungen | Empfohlen werden mindestens 4 Sätze pro Muskelgruppe und Woche ([Iversen et al. 2021](https://pubmed.ncbi.nlm.nih.gov/34125411/)) |
+| Übungen nicht ständig wechseln | Gezielte Variation kann helfen, häufiges Wechseln eher schaden ([Kassiano et al. 2022](https://pubmed.ncbi.nlm.nih.gov/35438660/)) |
+| Aufwärmsätze mit 40 % und 80 % | Getestet bei Bankdrücken und Kniebeuge ([Ribeiro et al. 2020](https://pubmed.ncbi.nlm.nih.gov/32971729/)) |
+| Cardio ab 75 Minuten moderat pro Woche | Schon die Hälfte der üblichen Empfehlung geht mit einem geringeren Risiko für Herz-Kreislauf-Erkrankungen und frühen Tod einher ([Garcia et al. 2023](https://pubmed.ncbi.nlm.nih.gov/36854652/)) |
+| Mobilität mit 40–60 Sekunden pro Position | Beim Dehnen steigt der Nutzen bis etwa 4 Minuten pro Einheit ([Ingram et al. 2025](https://pubmed.ncbi.nlm.nih.gov/39614059/)). 8 Minuten für den ganzen Körper sind also ein Kompromiss |
+
+**Faustregeln ohne direkten Beleg** sind unter anderem: wann genau das Gewicht steigt oder sinkt, die Schätzung der Testgewichte, die Punktevergabe im Express-Training und die Schwellen für den Check-in. Auch die Auswahl der Mobilitätsübungen wurde so nicht in Studien getestet.
+
+**Kein medizinischer Rat.** Die App ersetzt weder ärztliche Beratung noch Trainerinnen und Trainer. Bei Beschwerden oder Vorerkrankungen vorher abklären.
+
+## Selbst hosten und anpassen
+
+Kein Build-Schritt, keine Abhängigkeiten, nur HTML, CSS und JavaScript.
+
+```bash
+git clone https://github.com/ingavoigt/trainingsapp.git
+```
+
+- **Lokal ansehen:** im Ordner `python3 -m http.server` starten und `http://localhost:8000` öffnen.
+- **Aufs Handy bringen:** Repository forken und unter „Settings → Pages“ den Branch `main` veröffentlichen. Zum Installieren und für den Offline-Betrieb braucht es HTTPS, GitHub Pages liefert das mit.
+- **Testen:** `npm test` (braucht nur Node.js)
+- **Nach jeder Änderung:** `VERSION` in `sw.js` erhöhen, sonst behalten Handys die alte Fassung. Übungs-IDs nicht umbenennen, daran hängt der Verlauf.
+- **Nie veröffentlichen:** Pläne, Exporte und Gesundheitsangaben gehören nicht ins Repository.
 
 | Datei | Aufgabe |
 |---|---|
-| `js/uebungen.js` | Allgemeiner Übungskatalog |
-| `js/regeln.js` | Anpassungslogik, reine Funktionen |
+| `js/uebungen.js` | Übungskatalog |
+| `js/regeln.js` | Anpassung von Gewicht und Wiederholungen |
 | `js/startwerte.js` | Startgewichte schätzen und herantasten |
 | `js/planung.js` | Express-Training zusammenstellen, Check-in erkennen |
-| `js/fortschritt.js` | Auswertung für Verlauf und Abschluss, reine Funktionen |
-| `js/mobilitaet.js` | Mobilitätsübungen: Zeiten, Hinweise, animierte Figuren |
-| `js/speicher.js` | Laden, Sichern, Export, Import von Plan und Sicherung |
+| `js/fortschritt.js` | Auswertung für Verlauf und Abschluss |
+| `js/mobilitaet.js` | Mobilitätsübungen mit Zeiten und Figuren |
+| `js/speicher.js` | Laden, Sichern, Export und Import |
 | `js/app.js` | Anzeige und Bedienung |
 | `sw.js` | Offline-Betrieb und Updates |
 
-- **Testen:** `npm test`
-- **Plan ändern:** Plan-Datei (JSON, liegt nicht hier) anpassen und in der App unter „Daten“ laden. Ohne Veröffentlichung.
-- **App ändern:** danach `VERSION` in `sw.js` erhöhen und veröffentlichen. Übungs-IDs nicht umbenennen, daran hängt der Verlauf.
-- **Check-in:** in der App unter „Daten“ exportieren, sichern, Claude die Datei lesen lassen.
-- Der Code wird veröffentlicht: keine Pläne, Exporte oder Gesundheitsangaben in diesen Ordner.
+## Ausblick
+
+Der Schwerpunkt liegt aktuell auf umfassender Gesundheit. Offen sind Erweiterungen für konkrete Sportevents, etwa HYROX- oder Marathonvorbereitung. Ideen und Beiträge sind willkommen.
+
+## Lizenz
+
+[MIT](LICENSE)

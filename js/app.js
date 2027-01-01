@@ -113,12 +113,9 @@ function checkinStarten() {
   starteMit('Check-in', checkinUebungen(daten.plan.tage).map((id) => [id, 1]));
 }
 
-function checkinStatus() {
-  const heute = new Date();
-  const stillstand = planUebungen().filter((k, i, alle) => alle.findIndex((x) => x.uebung === k.uebung) === i)
-    .filter(({ uebung }) => vorschlag(verlaufVon(uebung, daten.geraete[uebung] ?? ''), UEBUNGEN[uebung], heute).typ === 'wechseln').length;
-  return checkinStand({ einheiten: daten.einheiten, planSeit: daten.planSeit ?? daten.plan.stand, stillstand, spaeter: daten.checkinSpaeter, heute });
-}
+const checkinStatus = () => checkinStand({
+  einheiten: daten.einheiten, planSeit: daten.planSeit ?? daten.plan.stand, spaeter: daten.checkinSpaeter, heute: new Date(),
+});
 
 // Gewicht gefunden: alle Sätze damit vorbelegen.
 function gewichtGefunden(u, kg) {
@@ -256,7 +253,7 @@ function ansichtCheckin(stand) {
       <button class="haupt" data-aktion="export">Exportieren</button>
       <button class="schlicht" data-aktion="plan-behalten">Plan behalten</button></section>`
     : `<section class="karte"><h2>Check-in fällig</h2>
-      <p class="leise">Du bist weiter als dein Plan. Teste einmal deinen Stand, dann gibt es einen neuen.</p>
+      <p class="leise">Mehrere Übungen kommen gerade nicht weiter. Teste einmal deinen Stand, dann gibt es einen neuen Plan.</p>
       <button class="haupt" data-aktion="checkin">Check-in starten</button>
       <button class="schlicht" data-aktion="checkin-spaeter">In zwei Wochen erinnern</button></section>`;
 }
