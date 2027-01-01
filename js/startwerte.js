@@ -36,3 +36,12 @@ export function naechstesGewicht(kg, { faktor }, schritt) {
   const neu = runde(kg * faktor, schritt);
   return faktor > 1 ? Math.max(neu, kg + schritt) : Math.max(0, Math.min(neu, kg - schritt));
 }
+
+// Höchstens drei Testsätze, sonst wird das Herantasten selbst zum Training. Danach geht es mit dem letzten
+// Gewicht plus einem vorsichtigen Aufschlag los, den Rest erledigt die normale Steigerung.
+export const MAX_TESTSAETZE = 3;
+export function nachTestsatz(kg, antwort, nr, schritt) {
+  const weiter = Boolean(antwort.weiter) && nr < MAX_TESTSAETZE;
+  const faktor = weiter ? antwort.faktor : Math.min(antwort.faktor, 1.15);
+  return { kg: naechstesGewicht(kg, { faktor }, schritt), weiter };
+}

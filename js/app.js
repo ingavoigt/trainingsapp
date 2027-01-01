@@ -3,7 +3,7 @@
 import { UEBUNGEN, uebungenSetzen } from './uebungen.js';
 import { vorschlag, aufwaermsaetze, sollSaetze, naechsterTag, wochenbeginn, arbeitsgewicht, umrechnen } from './regeln.js';
 import { staerkerAls, kurven, wochenInFolge } from './fortschritt.js';
-import { testgewicht, naechstesGewicht, ANTWORTEN } from './startwerte.js';
+import { testgewicht, ANTWORTEN, nachTestsatz, MAX_TESTSAETZE } from './startwerte.js';
 import { expressPlan, checkinUebungen, checkinStand } from './planung.js';
 import { MOBILITAET, ROUTINE, figur, schritte, dauer } from './mobilitaet.js';
 import { laden, sichern, alsDatei, einlesen } from './speicher.js';
@@ -326,7 +326,8 @@ function ansichtSatz(u, i, info) {
     + regler('wdh', j, u.saetze[j].wdh ?? '', 'Wdh.', 'numeric');
 
   if (u.test === 'tasten') {
-    return `<p class="schritt">Testsatz ${u.testNr ?? 1} <small>${info.bereich[0]} Wiederholungen</small></p>
+    return `<p class="schritt">Testsatz ${u.testNr ?? 1} <small>je ${info.bereich[0]} Wdh., max. ${MAX_TESTSAETZE}</small></p>
+      ${u.testNr > 1 ? '<p class="leise">War noch zu leicht, deshalb jetzt mit mehr Gewicht.</p>' : ''}
       ${regler('kg', 0, u.saetze[0].kg === null ? '' : zahl(u.saetze[0].kg), 'kg', 'decimal')}
       <p class="schritt">Wie viele hättest du noch geschafft?</p>
       <div class="auswahl antworten">${ANTWORTEN.map((a, n) => `<button data-aktion="test-antwort" data-i="${i}" data-wert="${n}">${a.text}</button>`).join('')}</div>
@@ -532,9 +533,9 @@ const AKTIONEN = {
     const antwort = ANTWORTEN[wert];
     const { kg } = u.saetze[0];
     if (kg === null) { melden('Gewicht eintragen'); return; }
-    const neuesGewicht = naechstesGewicht(kg, antwort, info.schritt);
+    const { kg: neuesGewicht, weiter: nochEiner } = nachTestsatz(kg, antwort, u.testNr ?? 1, info.schritt);
     pauseStarten(u);
-    if (antwort.weiter) {
+    if (nochEiner) {
       u.saetze[0].kg = neuesGewicht;
       u.testNr = (u.testNr ?? 1) + 1;
       return;

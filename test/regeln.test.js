@@ -5,7 +5,7 @@ import { vorschlag, sollSaetze, naechsterTag, runde, umrechnen, aufwaermsaetze }
 import { UEBUNGEN, uebungenSetzen } from '../js/uebungen.js';
 import { einlesen } from '../js/speicher.js';
 import { staerkerAls, kurven, wochenInFolge } from '../js/fortschritt.js';
-import { testgewicht, naechstesGewicht, ANTWORTEN } from '../js/startwerte.js';
+import { testgewicht, naechstesGewicht, nachTestsatz, MAX_TESTSAETZE, ANTWORTEN } from '../js/startwerte.js';
 import { expressPlan, checkinUebungen, checkinStand } from '../js/planung.js';
 import { MOBILITAET, schritte, dauer } from '../js/mobilitaet.js';
 
@@ -251,6 +251,16 @@ test('Herantasten ändert das Gewicht immer um mindestens eine Stufe in die rich
   for (const a of ANTWORTEN) for (const kg of [5, 20, 100]) {
     assert.equal(Math.sign(naechstesGewicht(kg, a, 5) - kg), Math.sign(a.faktor - 1), `${a.text} ${kg}`);
   }
+});
+
+test('Herantasten endet spätestens nach drei Testsätzen, auch wenn jeder zu leicht war', () => {
+  for (const a of ANTWORTEN.filter((x) => x.weiter)) {
+    let kg = 20; let nr = 1; let r;
+    while ((r = nachTestsatz(kg, a, nr, 2.5)).weiter) { kg = r.kg; nr += 1; assert.ok(nr <= MAX_TESTSAETZE); }
+    assert.equal(nr, MAX_TESTSAETZE);
+    assert.ok(r.kg > kg && r.kg <= kg * 1.15 + 2.5); // letzter Schritt bleibt vorsichtig, weil danach Arbeitssätze folgen
+  }
+  assert.equal(nachTestsatz(40, ANTWORTEN[3], 1, 2.5).weiter, false);
 });
 
 const kandidaten = [['hipthrust', 3], ['beinpresse', 3], ['rudern', 3], ['brustpresse', 2], ['abduktion', 2], ['splitsquat', 3], ['latzug', 3], ['schulterpresse', 2]]
