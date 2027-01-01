@@ -1,18 +1,19 @@
 /* Dunkle Farben stehen doppelt: einmal nach Systemeinstellung, einmal für den Schalter in der App.
-   light-dark() wäre kürzer, fehlt aber vor iOS 17.5, dann verschwinden alle Farben. */
+   light-dark() wäre kürzer, fehlt aber vor iOS 17.5, dann verschwinden alle Farben.
+   Das Dunkelrot ist auf dunklem Grund als Schrift zu schwach lesbar, dort nimmt --akzent-text die Textfarbe. */
 :root {
   color-scheme: light;
-  --grund: #f6f4f1; --flaeche: #ffffff; --text: #23201d; --leise: #6a645d; --linie: #ddd8d1; --akzent: #a8324f; --auf-akzent: #ffffff;
+  --grund: #f6f4f1; --flaeche: #ffffff; --text: #23201d; --leise: #6a645d; --linie: #ddd8d1; --akzent: #a8324f; --auf-akzent: #ffffff; --akzent-text: #a8324f;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-thema="light"]) {
     color-scheme: dark;
-    --grund: #161514; --flaeche: #232120; --text: #f1eeea; --leise: #aaa39b; --linie: #3b3835; --akzent: #f08ba3; --auf-akzent: #2b0d15;
+    --grund: #161514; --flaeche: #232120; --text: #f1eeea; --leise: #aaa39b; --linie: #3b3835; --akzent: #a8324f; --auf-akzent: #ffffff; --akzent-text: #f1eeea;
   }
 }
 :root[data-thema="dark"] {
   color-scheme: dark;
-  --grund: #161514; --flaeche: #232120; --text: #f1eeea; --leise: #aaa39b; --linie: #3b3835; --akzent: #f08ba3; --auf-akzent: #2b0d15;
+  --grund: #161514; --flaeche: #232120; --text: #f1eeea; --leise: #aaa39b; --linie: #3b3835; --akzent: #a8324f; --auf-akzent: #ffffff; --akzent-text: #f1eeea;
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -36,7 +37,7 @@ button {
   border: 1px solid var(--linie); border-radius: 10px; min-height: 44px; padding: 8px 16px;
   touch-action: manipulation;
 }
-button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px solid var(--akzent); outline-offset: 2px; }
+button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px solid var(--akzent-text); outline-offset: 2px; }
 .haupt { background: var(--akzent); color: var(--auf-akzent); border-color: var(--akzent); font-weight: 600; width: 100%; }
 .schlicht { border-color: transparent; color: var(--leise); width: 100%; }
 button[aria-pressed="true"] { background: var(--akzent); color: var(--auf-akzent); border-color: var(--akzent); }
@@ -50,7 +51,7 @@ input, textarea {
 .uebung h2 { font-size: 24px; margin: 0; flex: 1; }
 .titel { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
 .rund { width: 44px; padding: 0; border-radius: 22px; flex: none; }
-.kurz { color: var(--akzent); font-weight: 600; margin-bottom: 8px; }
+.kurz { color: var(--akzent-text); font-weight: 600; margin-bottom: 8px; }
 .geraet { margin: 4px 0 12px; padding: 8px 12px; }
 .schritt { font-size: 20px; font-weight: 600; margin: 18px 0 10px; }
 .schritt small { font-weight: 400; margin-left: 6px; }
@@ -67,8 +68,10 @@ input, textarea {
 .liste { list-style: none; margin: 8px 0 16px; padding: 0; }
 .liste li { padding: 3px 0; }
 #kopf { position: sticky; top: 0; z-index: 2; background: var(--grund); padding: calc(env(safe-area-inset-top) + 12px) 16px 8px; }
-#kopf div { max-width: 528px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; }
-#kopf h1 { margin: 0; }
+#kopf div { max-width: 528px; margin: 0 auto; display: flex; align-items: center; gap: 8px; }
+#kopf h1 { margin: 0; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#beenden { font-size: 15px; padding: 8px 12px; }
+#verwerfen svg { display: block; width: 22px; margin: 0 auto; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 #thema { font-size: 20px; }
 progress { display: block; width: 100%; max-width: 528px; height: 8px; margin: 10px auto 0; appearance: none; border: 0; border-radius: 4px; background: var(--linie); overflow: hidden; }
 progress::-webkit-progress-bar { background: var(--linie); }
@@ -105,7 +108,7 @@ button.abhaken[aria-pressed="true"] { background: none; color: var(--leise); }
   position: absolute; z-index: 1; left: 0; top: 12px; width: 32px; height: 32px; border-radius: 50%;
   display: grid; place-items: center; background: var(--grund); border: 2px solid var(--linie); color: var(--leise); font-size: 15px; font-weight: 600;
 }
-.aktuell .punkt { border-color: var(--akzent); color: var(--akzent); }
+.aktuell .punkt { border-color: var(--akzent); color: var(--akzent-text); }
 .erledigt .punkt { background: var(--akzent); border-color: var(--akzent); color: var(--auf-akzent); }
 .etappe { display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; min-height: 56px; border: 0; padding: 0 4px; text-align: left; }
 .erledigt .etappe { color: var(--leise); }
@@ -123,8 +126,8 @@ summary + p { margin-top: 10px; }
 .zahlen strong { display: block; font-size: 32px; line-height: 1.1; }
 .zeile > :first-child { flex: 1; }
 .kurve { width: 96px; flex: none; }
-.kurve polyline { fill: none; stroke: var(--akzent); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; animation: zeichnen 1s ease-out; }
-.kurve circle { fill: var(--akzent); }
+.kurve polyline { fill: none; stroke: var(--akzent-text); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; animation: zeichnen 1s ease-out; }
+.kurve circle { fill: var(--akzent-text); }
 @keyframes zeichnen { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 strong.werte { min-width: 56px; }
 summary { display: flex; justify-content: space-between; align-items: center; font-weight: 600; cursor: pointer; list-style: none; }
@@ -152,7 +155,7 @@ nav {
   border-top: 1px solid var(--linie); padding-bottom: env(safe-area-inset-bottom);
 }
 nav button { flex: 1; border: 0; border-radius: 0; min-height: 54px; padding: 0; font-size: 14px; color: var(--leise); }
-nav button[aria-current="page"] { color: var(--akzent); font-weight: 600; }
+nav button[aria-current="page"] { color: var(--akzent-text); font-weight: 600; }
 #pause {
   position: fixed; inset: auto 12px calc(env(safe-area-inset-bottom) + 64px); max-width: 536px; margin: 0 auto;
   display: flex; justify-content: space-between; align-items: center; padding: 6px 6px 6px 16px;
@@ -179,5 +182,5 @@ dialog::backdrop { background: rgb(0 0 0 / .5); }
 .farbe0 { fill: var(--akzent); } .farbe1 { fill: #e0a526; } .farbe2 { fill: #3f8f7c; } .farbe3 { fill: #4f7cc4; }
 .wischen { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-bottom: 12px; }
 .wischen button { flex: none; white-space: nowrap; }
-.regler small { border-bottom: 1px dashed currentColor; color: var(--akzent); font-size: 15px; }
+.regler small { border-bottom: 1px dashed currentColor; color: var(--akzent-text); font-size: 15px; }
 .auswahl + .haupt { margin-top: 12px; }

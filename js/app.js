@@ -331,7 +331,6 @@ function ansichtCheckin(stand) {
 function ansichtEinheit() {
   const { uebungen, notiz } = daten.aktiv;
   const alles = uebungen.every(istFertig);
-  const begonnen = uebungen.some((u) => u.saetze.some((s) => s.fertig));
   return `<ol class="weg">${uebungen.map((u, i) => {
     const fertig = istFertig(u);
     return `<li class="${fertig ? 'erledigt' : ''} ${i === offen ? 'aktuell' : ''} ${frisch(`uebung${i}`)}"><span class="punkt">${fertig ? '✓' : i + 1}</span>
@@ -339,8 +338,7 @@ function ansichtEinheit() {
         <small>${fertig ? `${zahl(Math.max(...u.saetze.map((s) => s.kg)))} kg` : `${u.saetze.filter((s) => s.fertig).length}/${u.saetze.length}`}</small></button>`}</li>`;
   }).join('')}</ol>
     ${alles ? `<textarea data-feld="notiz" rows="2" placeholder="Notiz (optional)" aria-label="Notiz">${esc(notiz)}</textarea>` : ''}
-    ${begonnen ? `<button class="${alles ? 'haupt gross' : 'breit'}" data-aktion="beenden">Training beenden</button>` : ''}
-    <button class="schlicht" data-aktion="verwerfen">Training löschen</button>`;
+    ${alles ? '<button class="haupt gross" data-aktion="beenden">Training beenden</button>' : ''}`;
 }
 
 // Nur das Kürzel steht sichtbar da, die ganze Begründung hinter dem i.
@@ -582,9 +580,13 @@ function zeichnen() {
 
   const balken = $('#kopf progress');
   const saetze = aktiv?.uebungen.flatMap((u) => u.saetze) ?? [];
-  balken.hidden = !aktiv || ansicht !== 'training';
+  const imTraining = aktiv && ansicht === 'training';
+  balken.hidden = !imTraining;
   balken.max = saetze.length || 1;
   balken.value = saetze.filter((s) => s.fertig).length;
+  // Vorzeitig beenden geht ab dem ersten fertigen Satz. Ist alles fertig, steht der große Knopf unter den Übungen.
+  $('#beenden').hidden = !imTraining || balken.value === 0 || balken.value === saetze.length;
+  $('#verwerfen').hidden = !imTraining;
   for (const b of document.querySelectorAll('nav button')) b.setAttribute('aria-current', b.dataset.wert === ansicht ? 'page' : 'false');
 }
 
@@ -661,7 +663,7 @@ const AKTIONEN = {
   geraet: ({ i, wert }) => geraetSetzen(i, wert),
   beenden: async () => {
     const alles = daten.aktiv.uebungen.every(istFertig);
-    if (!alles && !await frage('Es sind noch Sätze offen. Trotzdem beenden?', 'Beenden')) return;
+    if (!alles && !await frage('Training jetzt beenden? Fertige Sätze werden gespeichert, offene weggelassen.', 'Beenden')) return;
     beenden();
     ansicht = 'mobilitaet';
     scrollTo(0, 0);

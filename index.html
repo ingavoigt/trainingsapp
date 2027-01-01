@@ -17,7 +17,10 @@
 </head>
 <body>
   <header id="kopf">
-    <div><h1></h1><button id="thema" class="rund" data-aktion="thema" aria-label="Hell oder dunkel">◐</button></div>
+    <div><h1></h1>
+      <button id="beenden" data-aktion="beenden" hidden>Beenden</button>
+      <button id="verwerfen" class="rund" data-aktion="verwerfen" aria-label="Training löschen" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg></button>
+      <button id="thema" class="rund" data-aktion="thema" aria-label="Hell oder dunkel">◐</button></div>
     <progress value="0" max="1" aria-label="Fortschritt im Training" hidden></progress>
   </header>
   <main></main>
