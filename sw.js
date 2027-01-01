@@ -1,7 +1,7 @@
 // Hält die App offline verfügbar. Ausgeliefert wird immer aus dem Cache (schnell, auch ohne Empfang).
 // VERSION bei jeder Änderung an der App erhöhen: Erst dann lädt das Handy die neuen Dateien,
 // und zwar beim Öffnen im Hintergrund. Sichtbar sind sie beim Öffnen danach. Trainingsdaten sind davon nicht betroffen.
-const VERSION = 'v6';
+const VERSION = 'v8';
 const DATEIEN = [
   './', 'index.html', 'style.css', 'manifest.webmanifest', 'icon-180.png', 'icon-512.png',
   'js/app.js', 'js/uebungen.js', 'js/regeln.js', 'js/speicher.js',

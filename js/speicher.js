@@ -9,7 +9,6 @@ const LEER = {
   plan: null,      // persönlicher Trainingsplan aus der Plan-Datei
   einheiten: [],   // abgeschlossene Einheiten, älteste zuerst
   aktiv: null,     // laufende Einheit, überlebt Schließen der App
-  gesperrt: {},    // uebungId -> Datum, nach Schmerz
   ersatz: {},      // geplante uebungId -> dauerhaft gewählte uebungId
   geraete: {},     // uebungId -> zuletzt benutztes Gerätemodell
   ausdauer: [],    // { datum, text }

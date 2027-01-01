@@ -7,7 +7,6 @@
   --linie: light-dark(#ddd8d1, #3b3835);
   --akzent: light-dark(#a8324f, #f08ba3);
   --auf-akzent: light-dark(#ffffff, #2b0d15);
-  --sanft: light-dark(#f8e6ea, #3d2129);
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -25,9 +24,6 @@ h2 { font-size: 18px; margin: 0 0 4px; }
 p { margin: 0 0 12px; }
 small, .leise { color: var(--leise); font-size: 15px; }
 .karte { background: var(--flaeche); border: 1px solid var(--linie); border-radius: 14px; padding: 16px; margin: 12px 0; }
-.empfohlen { border-color: var(--akzent); }
-.marke { color: var(--akzent); font-size: 14px; font-weight: 600; margin-left: 6px; }
-.hinweis { background: var(--sanft); border-radius: 10px; padding: 10px 12px; margin: 12px 0; font-size: 15px; }
 
 button {
   font: inherit; color: var(--text); background: transparent; cursor: pointer;
@@ -37,7 +33,6 @@ button {
 button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px solid var(--akzent); outline-offset: 2px; }
 .haupt { background: var(--akzent); color: var(--auf-akzent); border-color: var(--akzent); font-weight: 600; width: 100%; }
 .schlicht { border-color: transparent; color: var(--leise); width: 100%; }
-.warnung { color: var(--akzent); border-color: var(--akzent); width: 100%; margin-top: 16px; }
 button[aria-pressed="true"] { background: var(--akzent); color: var(--auf-akzent); border-color: var(--akzent); }
 
 label { display: block; color: var(--leise); font-size: 15px; margin: 12px 0; }
@@ -46,23 +41,35 @@ input, textarea {
   border: 1px solid var(--linie); border-radius: 10px; padding: 10px; width: 100%; margin-top: 4px;
 }
 
-.uebung { padding: 0 16px; }
-.uebung:has([aria-expanded="true"]) { padding-bottom: 16px; }
-.kopf {
+.uebung h1 { font-size: 24px; margin: 0; flex: 1; }
+.titel { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.rund { width: 44px; padding: 0; border-radius: 22px; flex: none; }
+.kurz { color: var(--akzent); font-weight: 600; margin-bottom: 8px; }
+.stand { color: var(--leise); margin: 8px 56px 4px 0; font-variant-numeric: tabular-nums; }
+.geraet { margin: 4px 0 0; padding: 8px 12px; }
+.schritt { font-size: 20px; font-weight: 600; margin: 18px 0 10px; }
+.schritt small { font-weight: 400; margin-left: 6px; }
+.warm { color: var(--leise); }
+.ziel { font-size: 36px; font-weight: 700; text-align: center; margin: 18px 0; font-variant-numeric: tabular-nums; }
+.gross { min-height: 60px; font-size: 20px; }
+.reihe { display: flex; gap: 10px; margin: 12px 0; }
+.reihe button { flex: 1; }
+.regler { display: flex; align-items: center; gap: 10px; margin: 10px 0; }
+.regler button { width: 64px; min-height: 60px; font-size: 28px; padding: 0; flex: none; }
+.regler label { flex: 1; display: flex; flex-direction: column; align-items: center; margin: 0; }
+.regler input { font-size: 32px; font-weight: 700; text-align: center; padding: 0; margin: 0; border: 0; background: none; font-variant-numeric: tabular-nums; }
+.haken {
   display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%;
-  border: 0; padding: 14px 0; font-weight: 600; text-align: left;
+  min-height: 54px; margin: 8px 0; background: var(--flaeche); text-align: left;
 }
-.kopf small { font-weight: 400; font-variant-numeric: tabular-nums; }
-.erledigt .kopf { color: var(--leise); }
-.vorgabe { font-size: 20px; font-weight: 600; margin-bottom: 4px; }
-.grund { font-size: 15px; }
-.grund.steigern, .grund.wechseln, .grund.entlasten, .grund.senken { color: var(--akzent); }
-.satz { display: flex; align-items: center; gap: 10px; margin: 8px 0; }
-.satz > span { width: 14px; color: var(--leise); }
-.satz label { display: flex; align-items: center; gap: 6px; flex: 1; margin: 0; white-space: nowrap; }
-.satz input { min-width: 0; margin: 0; text-align: center; font-variant-numeric: tabular-nums; }
-.satz button { min-width: 48px; padding: 8px; }
-.beschriftung { color: var(--leise); font-size: 15px; margin: 14px 0 6px; }
+.haken.erledigt { color: var(--leise); }
+.chip { font-variant-numeric: tabular-nums; }
+.liste { list-style: none; margin: 8px 0 16px; padding: 0; }
+.liste li { padding: 3px 0; }
+#thema {
+  position: absolute; top: calc(env(safe-area-inset-top) + 14px); right: max(16px, calc(50vw - 264px)); z-index: 1;
+  width: 44px; padding: 0; border-radius: 22px; font-size: 20px;
+}
 .auswahl { display: flex; flex-wrap: wrap; gap: 8px; }
 .auswahl button { font-size: 15px; padding: 8px 12px; }
 .zeile { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 6px 0; font-size: 15px; }

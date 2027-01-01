@@ -105,6 +105,16 @@ export function sollSaetze(geplant, anzahlEinheiten, einstieg) {
   return anzahlEinheiten < einstieg.einheiten ? Math.max(1, Math.round(geplant * einstieg.anteil)) : geplant;
 }
 
+// Aufwärmsätze vor der ersten Übung einer Muskelgruppe, als Liste { kg, wdh }.
+// Erste Übung des Tages: 40 % und 80 % des Arbeitsgewichts (Schema aus Ribeiro et al. 2020).
+// Erste Übung einer weiteren Gruppe: ein Satz mit 60 % (Faustregel, spart Zeit).
+// kg ist null, solange das Arbeitsgewicht noch unbekannt ist. Mit reinem Körpergewicht entfällt das Aufwärmen.
+export function aufwaermsaetze(kg, { gruppe, schritt }, trainierteGruppen) {
+  if (kg === 0 || trainierteGruppen.includes(gruppe)) return [];
+  const anteile = trainierteGruppen.length ? [0.6] : [0.4, 0.8];
+  return anteile.map((a) => ({ kg: kg === null ? null : runde(kg * a, schritt), wdh: 6 }));
+}
+
 export function wochenbeginn(datum) {
   const d = new Date(datum);
   d.setHours(0, 0, 0, 0);

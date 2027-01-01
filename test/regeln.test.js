@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { vorschlag, sollSaetze, naechsterTag, runde } from '../js/regeln.js';
+import { vorschlag, sollSaetze, naechsterTag, runde, aufwaermsaetze } from '../js/regeln.js';
 import { UEBUNGEN } from '../js/uebungen.js';
 import { einlesen } from '../js/speicher.js';
 
@@ -115,6 +115,15 @@ test('Einstieg mit weniger Sätzen', () => {
   assert.equal(sollSaetze(3, 4, e), 3);
 });
 
+test('Aufwärmen nur vor der ersten Übung einer Muskelgruppe', () => {
+  const u = { gruppe: 'beine', schritt: 5 };
+  assert.deepEqual(aufwaermsaetze(100, u, []), [{ kg: 40, wdh: 6 }, { kg: 80, wdh: 6 }]);
+  assert.deepEqual(aufwaermsaetze(100, u, ['zug']), [{ kg: 60, wdh: 6 }]);
+  assert.deepEqual(aufwaermsaetze(100, u, ['beine']), []);
+  assert.deepEqual(aufwaermsaetze(0, u, []), []);
+  assert.equal(aufwaermsaetze(null, u, [])[0].kg, null);
+});
+
 test('A und B wechseln, C ist dritte Einheit der Woche', () => {
   // 2027-03-01 ist ein Montag
   const e = (datum, tag) => ({ datum, tag });
@@ -132,7 +141,7 @@ test('Runden ohne Gleitkommareste', () => {
 
 test('Übungskatalog ist vollständig', () => {
   for (const [id, u] of Object.entries(UEBUNGEN)) {
-    assert.ok(u.alternativen.length, id);
+    assert.ok(u.alternativen.length && u.gruppe, id);
     for (const a of u.alternativen) assert.ok(UEBUNGEN[a] && a !== id, `${id} -> ${a}`);
   }
 });
