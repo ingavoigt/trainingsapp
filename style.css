@@ -165,3 +165,11 @@ dialog::backdrop { background: rgb(0 0 0 / .5); }
 .hinweis { text-align: center; padding: 0 12px; font-size: 13px; }
 .andere { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin: 12px 0; }
 .andere:empty { display: none; }
+.feld { display: block; font-size: 15px; margin-top: 12px; }
+.feld .geraet { margin-top: 4px; }
+.geschafft { position: relative; overflow: hidden; }
+.lob { font-size: 20px; font-weight: 600; margin: 8px 0; }
+.konfetti { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.farbe0 { fill: var(--akzent); } .farbe1 { fill: #e0a526; } .farbe2 { fill: #3f8f7c; } .farbe3 { fill: #4f7cc4; }
+.wischen { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-bottom: 12px; }
+.wischen button { flex: none; white-space: nowrap; }

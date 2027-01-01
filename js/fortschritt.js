@@ -42,3 +42,13 @@ export function wochenInFolge(einheiten, heute) {
   }
   return anzahl;
 }
+
+// Ein Satz zum Stolzsein nach dem Training, das Wichtigste zuerst.
+export function lob({ wocheFertig, staerker, minuten, anzahl }) {
+  if (wocheFertig) return 'Alle Krafteinheiten dieser Woche geschafft. Sehr gut gemacht!';
+  if (staerker > 1) return `In ${staerker} Übungen stärker als je zuvor. Darauf kannst du stolz sein!`;
+  if (staerker === 1) return 'Stärker als je zuvor. Darauf kannst du stolz sein!';
+  if (anzahl === 1) return 'Der erste Schritt ist gemacht. Stark!';
+  if (anzahl % 10 === 0) return `Schon ${anzahl} Trainings. Du bleibst dran!`;
+  return minuten ? `${minuten} Minuten Power gegeben. Stark!` : 'Wieder etwas für dich getan. Stark!';
+}

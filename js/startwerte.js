@@ -1,7 +1,7 @@
 // Findet das Arbeitsgewicht für Übungen ohne Verlauf. Reine Funktionen wie regeln.js.
 
 import { UEBUNGEN } from './uebungen.js';
-import { runde } from './regeln.js';
+import { runde, hoch, runter } from './regeln.js';
 
 // Grobe Faustwerte, kein Messwert: Anteil der `relativ`-Werte nach Muskelgruppe.
 const GESCHLECHT = { w: { beine: 0.8, zug: 0.6, druck: 0.5 }, m: { beine: 1, zug: 1, druck: 1 } };
@@ -11,14 +11,14 @@ const median = (w) => { const s = [...w].sort((a, b) => a - b); const m = s.leng
 // Gewicht für den ersten Testsatz, absichtlich leicht (60 % der Schätzung), weil Geräte stark verschieden sind.
 // bekannt: [{ uebung, kg }] aus anderen Übungen, koerper: { kg, geschlecht } aus der Plan-Datei.
 // Gewichte derselben Muskelgruppe sagen mehr aus als der Körper, deshalb zählen sie zuerst.
-export function testgewicht(uebung, bekannt, koerper) {
-  const { relativ, gruppe, schritt } = UEBUNGEN[uebung];
+export function testgewicht(uebung, bekannt, koerper, schritt = UEBUNGEN[uebung].schritt) {
+  const { relativ, gruppe } = UEBUNGEN[uebung];
   if (!relativ) return null;
   const faktoren = bekannt
     .filter((b) => b.kg > 0 && UEBUNGEN[b.uebung]?.gruppe === gruppe && UEBUNGEN[b.uebung].relativ)
     .map((b) => b.kg / UEBUNGEN[b.uebung].relativ);
   const basis = faktoren.length ? median(faktoren) : koerper?.kg && koerper.kg * (GESCHLECHT[koerper.geschlecht]?.[gruppe] ?? 0.75);
-  return basis ? Math.max(schritt, runde(basis * relativ * 0.6, schritt)) : null;
+  return basis ? Math.max(hoch(0, schritt), runde(basis * relativ * 0.6, schritt)) : null;
 }
 
 // Antworten auf „Wie viele hättest du noch geschafft?“. Weit weg vom Limit schätzt man die Reserve schlecht,
@@ -34,7 +34,7 @@ export const ANTWORTEN = [
 export function naechstesGewicht(kg, { faktor }, schritt) {
   if (faktor === 1) return kg;
   const neu = runde(kg * faktor, schritt);
-  return faktor > 1 ? Math.max(neu, kg + schritt) : Math.max(0, Math.min(neu, kg - schritt));
+  return faktor > 1 ? Math.max(neu, hoch(kg, schritt)) : Math.min(neu, runter(kg, schritt));
 }
 
 // Höchstens drei Testsätze, sonst wird das Herantasten selbst zum Training. Danach geht es mit dem letzten

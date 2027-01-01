@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { vorschlag, sollSaetze, naechsterTag, runde, umrechnen, aufwaermsaetze } from '../js/regeln.js';
+import { vorschlag, sollSaetze, naechsterTag, runde, umrechnen, aufwaermsaetze, obergrenze, hoch, runter } from '../js/regeln.js';
 import { UEBUNGEN, uebungenSetzen } from '../js/uebungen.js';
 import { einlesen } from '../js/speicher.js';
 import { staerkerAls, kurven, wochenInFolge } from '../js/fortschritt.js';
@@ -40,8 +40,8 @@ test('steigern geht genau eine Stufe, auch zwischen den üblichen Stufen', () =>
   assert.equal(vorschlag(verlauf([102.5, [12, 12]]), { ...uebung, schritt: 5 }, HEUTE).kg, 107.5);
 });
 
-test('ein Satz fehlt am oberen Ende: halten', () => {
-  assert.equal(regel([40, [12, 12, 11]]).typ, 'halten');
+test('ein Satz fehlt am oberen Ende: noch nicht steigern', () => {
+  assert.equal(regel([40, [12, 12, 11]]).kg, 40);
 });
 
 test('abgebrochene Einheit führt nicht zum Steigern', () => {
@@ -74,11 +74,11 @@ test('drei Einheiten ohne Fortschritt: entlasten', () => {
 });
 
 test('eine Wiederholung mehr gilt als Fortschritt', () => {
-  assert.equal(regel([40, [10, 10]], [40, [10, 9]], [40, [10, 10]], [40, [11, 10]]).typ, 'halten');
+  assert.equal(regel([40, [10, 10]], [40, [10, 9]], [40, [10, 10]], [40, [11, 10]]).typ, 'mehr');
 });
 
 test('ein zusätzlicher schwächerer Satz gilt nicht als Stagnation', () => {
-  assert.equal(regel([40, [10, 9]], [40, [10, 10, 8]], [40, [10, 10, 8]], [40, [10, 10, 8]]).typ, 'halten');
+  assert.equal(regel([40, [10, 9]], [40, [10, 10, 8]], [40, [10, 10, 8]], [40, [10, 10, 8]]).typ, 'mehr');
 });
 
 test('nach der Entlastung zurück zum alten Gewicht', () => {
@@ -94,12 +94,12 @@ test('weiter Stillstand nach Entlastung: wechseln', () => {
 
 test('Fortschritt nach Entlastung: kein Wechsel', () => {
   const v = regel([40, [10, 10]], [35, [10, 10], 'entlasten'], [40, [10, 10]], [40, [10, 11]], [40, [11, 11]]);
-  assert.equal(v.typ, 'halten');
+  assert.equal(v.typ, 'mehr');
 });
 
 test('Gewicht gesenkt ist keine Stagnation', () => {
   const v = regel([40, [7, 7]], [40, [7, 7]], [37.5, [8, 8], 'senken'], [37.5, [9, 8]], [37.5, [9, 9]]);
-  assert.equal(v.typ, 'halten');
+  assert.equal(v.typ, 'mehr');
 });
 
 test('nach mehr als drei Wochen Pause leichter einsteigen', () => {
@@ -114,6 +114,49 @@ test('viel Reserve: Hinweis, näher ans Limit zu gehen', () => {
   assert.match(regel([40, [9, 9], 'halten', { reserve: 3 }]).grund, /Reserve/);
   assert.equal(regel([40, [9, 9], 'halten', { reserve: 3 }]).typ, 'mehr');
   assert.equal(regel([40, [12, 12], 'halten', { reserve: 3 }]).typ, 'steigern');
+});
+
+test('Das Ziel steigt von Mal zu Mal, dann steigt das Gewicht und das Ziel sinkt', () => {
+  const v = []; const gewichte = []; const ziele = [];
+  let naechste = { typ: 'start', kg: 40, wdh: 8 };
+  for (let i = 0; i < 12; i += 1) {
+    gewichte.push(naechste.kg); ziele.push(naechste.wdh);
+    v.push({ datum: new Date(+HEUTE + i * 3 * 864e5).toISOString(), soll: 2, vorgabe: naechste, saetze: [1, 2].map(() => ({ kg: naechste.kg, wdh: naechste.wdh })) });
+    naechste = vorschlag(v, uebung, new Date(+HEUTE + (i + 1) * 3 * 864e5));
+  }
+  assert.deepEqual(ziele.slice(0, 5), [8, 9, 10, 11, 12]);
+  assert.equal(gewichte[5], 42.5);
+  assert.ok(ziele[5] >= 8 && ziele[5] < 12);
+  assert.ok(gewichte.at(-1) > 42.5);
+});
+
+test('Ziel verfehlt: gleiches Ziel noch einmal, bei viel Reserve zwei mehr', () => {
+  const mitZiel = (wdh, extra = {}) => vorschlag(verlauf([40, wdh, 'mehr', { vorgabe: { typ: 'mehr', kg: 40, wdh: 10 }, ...extra }]), uebung, HEUTE);
+  assert.equal(mitZiel([10, 10, 9]).wdh, 10);
+  assert.equal(mitZiel([10, 10, 10]).wdh, 11);
+  assert.equal(mitZiel([10, 10, 10], { reserve: 3 }).wdh, 12);
+});
+
+test('Große Gewichtsstufen brauchen mehr Wiederholungen, bevor es hochgeht', () => {
+  assert.equal(obergrenze(60, uebung), 12);
+  assert.ok(obergrenze(20, { ...uebung, schritt: 5 }) > 12);
+  assert.equal(obergrenze(20, { ...uebung, schritt: 5, koerper: true }), 12);
+  assert.equal(obergrenze(0, uebung), 12);
+});
+
+test('Ungleichmäßige Gewichtsstufen', () => {
+  const s = [5, 12, 19];
+  assert.deepEqual([hoch(5, s), hoch(19, s), runter(26, s), runter(5, s), runde(30, s), runde(0, s)], [12, 26, 19, 5, 33, 5]);
+  assert.equal(vorschlag(verlauf([26, [17, 17]]), { ...uebung, schritt: s }, HEUTE).kg, 33);
+});
+
+test('Zurück am alten Gerät: Zuwachs vom anderen wird mitgenommen, auch nach langer Zeit', () => {
+  const tag = (n, kg, wdh) => ({ datum: new Date(HEUTE - n * 864e5).toISOString(), soll: 2, vorgabe: { typ: 'mehr', kg, wdh }, saetze: [{ kg, wdh }, { kg, wdh }] });
+  const a = [tag(40, 50, 10)];
+  const b = [tag(36, 30, 10), tag(4, 33, 10)];
+  const v = vorschlag(a, uebung, HEUTE, [b]);
+  assert.deepEqual([v.typ, v.kg, v.wdh], ['geraet', 55, 10]);
+  assert.equal(vorschlag(b, uebung, HEUTE, [a]).typ, 'mehr');
 });
 
 test('Einstieg mit weniger Sätzen', () => {
@@ -236,7 +279,7 @@ test('Nach dem Check-in: Gewicht aus dem Ergebnis, danach zählt Stagnation neu'
   const v = regel([40, [18], 'halten', { pruefung: true }]);
   assert.deepEqual([v.typ, v.kg], ['steigern', 47.5]);
   const nachher = regel([40, [16], 'halten', { pruefung: true }], [40, [10, 10]], [40, [10, 10]], [40, [10, 11]]);
-  assert.equal(nachher.typ, 'halten');
+  assert.equal(nachher.typ, 'mehr');
 });
 
 test('Testgewicht: bekannte Übungen derselben Gruppe vor Körperdaten, ohne beides offen', () => {
@@ -354,6 +397,8 @@ test('ungültige Angaben im Plan werden mit Begründung abgelehnt', () => {
   assert.throws(mit({ tage: { A: [['rudern', 0]] } }), /ungültig/);
   assert.throws(mit({ tage: { A: [['constructor', 3]] } }), /unbekannt/);
   assert.throws(mit({ zusatz: ['X'] }), /zusatz/);
+  assert.throws(mit({ geraete: { X: { rudern: [5, 5] } } }), /Gewichtsstufen/);
+  assert.doesNotThrow(mit({ geraete: { X: {}, Y: { standard: 4.5, rudern: [5, 12] } } }));
   assert.throws(mit({ wochenziel: 0 }), /wochenziel/);
   assert.throws(mit({ uebungen: { 'x" onclick="': { name: 'X', gruppe: 'x' } } }), /Kleinbuchstaben/);
   assert.throws(mit({ uebungen: { neu: { name: 'Neu' } } }), /gruppe/);

@@ -12,6 +12,7 @@ const LEER = {
   uebungen: {},    // eigene Übungen aus Plänen, auch aus früheren, weil der Verlauf sie noch braucht
   ersatz: {},      // geplante uebungId -> dauerhaft gewählte uebungId
   geraete: {},     // uebungId -> zuletzt benutztes Gerätemodell
+  geraeteInfo: {}, // uebungId -> Gerätemodell -> { stufen, einstellung }, selbst eingetragen
   ausdauer: [],    // { datum, text }
   startwerte: {},  // uebungId -> { kg, wdh }, selbst eingetragen
   planSeit: null,  // wann der Plan geladen wurde
@@ -83,6 +84,10 @@ export function pruefePlan(plan) {
   const ids = [...einheiten.flatMap(([, liste]) => liste.map(([id]) => id)), ...Object.keys(plan.startgewichte), ...(plan.vorrang ?? [])];
   const unbekannt = ids.find((id) => !imKatalog(id) && !Object.hasOwn(plan.uebungen ?? {}, id));
   pruefe(!unbekannt, `Übung „${unbekannt}“ ist unbekannt.`);
+  const stufeOk = (w) => (Array.isArray(w) ? w.length > 1 && w.every((x, i) => x > 0 && (!i || x > w[i - 1])) : w > 0);
+  for (const [name, angaben] of Object.entries(plan.geraete ?? {})) {
+    pruefe(Object.values(angaben).every(stufeOk), `Die Gewichtsstufen von „${name}“ sind ungültig.`);
+  }
   const zusatz = plan.zusatz ?? [];
   pruefe(zusatz.every((t) => Object.hasOwn(plan.tage, t)) && zusatz.length < einheiten.length, 'Die Angabe „zusatz“ ist ungültig.');
   pruefe(plan.wochenziel === undefined || ganz(plan.wochenziel, 1, 21), 'Die Angabe „wochenziel“ ist ungültig.');

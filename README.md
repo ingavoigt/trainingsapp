@@ -17,6 +17,8 @@ Open Source zum Selbsthosten · Oberfläche auf Deutsch · gemacht fürs iPhone 
 ## Was die App kann
 
 - **Dein Plan, deine Struktur:** individuell abgestimmt auf deine Ziele, deinen Split und deine Zeit, mit eigenen Übungen, Wiederholungsbereichen und Pausen.
+- **Klare Ziele:** pro Satz eine Zahl. Schaffst du sie, steigt sie beim nächsten Mal, bis es für mehr Gewicht reicht.
+- **Geräte:** merkt sich Modell, Einstellung und Gewichtsstufen, auch ungleichmäßige. Wechselst du zwischen Geräten, nimmt die App deinen Fortschritt mit.
 - **Krafttraining:** führt Satz für Satz durch die Einheit, mit Aufwärmsätzen, Pausentimer und Übungstausch, falls ein Gerät besetzt ist.
 - **Mitdenken:** erhöht, hält oder senkt das Gewicht je nach deinen letzten Einheiten. Stockt eine Übung, folgt erst eine leichtere Einheit, dann ein Übungswechsel.
 - **Startgewichte:** tastet sich bei neuen Übungen mit dir heran. Wer seine Gewichte kennt, trägt sie ein.
@@ -77,20 +79,20 @@ REGELN FÜR DEN PLAN
 - Jede Übung höchstens einmal pro Einheit, in verschiedenen Einheiten gern mehrfach.
 
 ÜBUNGEN IM KATALOG (IDs genau so schreiben)
-Standard sind 8–12 Wiederholungen, bei abduktion und abduktion_kabel 12–20.
-  Gruppe beine: hipthrust (Hip Thrust Maschine), beinpresse, splitsquat (Bulgarian Split Squat), stepup, ausfallschritt (rückwärts), hueftstrecken (am Kabel), kickback_maschine, abduktion (Maschine), abduktion_kabel, beinbeuger (sitzend), beinbeuger_liegend
+Standard sind 8–12 Wiederholungen, bei abduktion und abduktion_kabel 12–20, bei hyperextension 10–15.
+  Gruppe beine: hipthrust (Hip Thrust Maschine), beinpresse, splitsquat (Bulgarian Split Squat), stepup, ausfallschritt (rückwärts), hueftstrecken (am Kabel), kickback_maschine, abduktion (Maschine), abduktion_kabel, beinbeuger (sitzend), beinbeuger_liegend, hyperextension (45°-Bank, mit Körpergewicht)
   Gruppe zug: rudern (Maschine, brustgestützt), rudern_kabel, rudern_bank (Kurzhanteln auf Schrägbank), latzug, latzug_kabel (einarmig)
   Gruppe druck: brustpresse (Maschine), schraegbank (Kurzhanteln), liegestuetz, schulterpresse (Maschine), schulter_kh (Kurzhanteln, sitzend)
 
 EIGENE ÜBUNGEN (Feld "uebungen")
 Fehlt eine Übung, ergänze sie. Die ID besteht aus Kleinbuchstaben, Ziffern und _. Angaben:
 - name, gruppe: Pflicht. gruppe ist beine, zug, druck oder eine eigene, z. B. "arme". Die App wärmt einmal pro Gruppe auf
-- bereich: Wiederholungen [min, max], sonst [8, 12]
+- bereich: Wiederholungen [min, max], sonst [8, 12]. Die App zeigt daraus immer eine feste Zielzahl: Sie startet unten, steigt von Mal zu Mal und fällt nach oben hin mit mehr Gewicht wieder
 - schritt: kleinste Gewichtsstufe in kg, sonst 2.5
 - hinweis: ein kurzer Satz zur Ausführung und dazu, wie das Gewicht eingetragen wird
 - alternativen: IDs ähnlicher Übungen zum Tauschen
 - pause: eigene Pause in Sekunden
-- isolation: true, wenn nur ein Gelenk arbeitet. einseitig: true, wenn jede Seite einzeln trainiert wird. maschine: true, wenn sich Gewichte je nach Gerätemodell unterscheiden
+- isolation: true, wenn nur ein Gelenk arbeitet. einseitig: true, wenn jede Seite einzeln trainiert wird. maschine: true bei Geräten und Kabelzügen, weil sich die Gewichte je nach Modell unterscheiden. koerper: true, wenn der eigene Körper mitbewegt wird (z. B. Ausfallschritte)
 - start: 0 bei Übungen mit Körpergewicht
 Übungen aus dem Katalog kannst du genauso anpassen. Nenne dann nur, was sich ändert, z. B. "beinpresse": { "bereich": [5, 8], "pause": 180 }.
 
@@ -107,6 +109,7 @@ FELDER
 - vorrang: Übungs-IDs, die bei wenig Zeit zuerst kommen sollen, sonst []
 - zusatz: Namen von Einheiten, die erst drankommen, wenn in der Woche alle anderen erledigt sind, sonst []
 - uebungen: eigene oder angepasste Übungen, sonst {}
+- geraete: Gerätemodelle, die ich nutze, mit ihren Gewichtsstufen in kg, z. B. { "Modell X": { "standard": 5, "beinpresse": [5, 12, 19] } }. Eine Zahl ist eine feste Stufe, eine Liste nennt die ersten Gewichte, danach geht es im letzten Abstand weiter. Nur belegte oder abgelesene Werte, sonst {}
 - tage: pro Einheit ein Name und eine Liste aus [Übungs-ID, Anzahl Sätze]. Kurze Namen wählen, nicht "Express" oder "Check-in"
 
 BEISPIEL (nur das Format, nicht der Inhalt)
@@ -123,6 +126,7 @@ BEISPIEL (nur das Format, nicht der Inhalt)
   "startgewichte": { "latzug": 50 },
   "vorrang": ["beinpresse", "rudern"],
   "zusatz": [],
+  "geraete": {},
   "uebungen": {
     "bizepscurl": { "name": "Bizepscurl am Kabel", "gruppe": "arme", "bereich": [10, 15], "schritt": 2.5, "hinweis": "Ellbogen bleiben am Körper.", "pause": 90, "isolation": true },
     "beinpresse": { "bereich": [6, 10], "pause": 180 }

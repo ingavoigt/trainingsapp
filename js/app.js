@@ -1,8 +1,8 @@
 // Anzeige und Bedienung. Ablauf: Aktion ändert `daten`, dann sichern und neu zeichnen.
 
 import { UEBUNGEN, uebungenSetzen } from './uebungen.js';
-import { vorschlag, aufwaermsaetze, sollSaetze, naechsterTag, wochenbeginn, arbeitsgewicht, umrechnen } from './regeln.js';
-import { staerkerAls, kurven, wochenInFolge } from './fortschritt.js';
+import { vorschlag, aufwaermsaetze, sollSaetze, naechsterTag, wochenbeginn, arbeitsgewicht, umrechnen, runde, hoch, runter } from './regeln.js';
+import { staerkerAls, kurven, wochenInFolge, lob } from './fortschritt.js';
 import { testgewicht, ANTWORTEN, nachTestsatz, MAX_TESTSAETZE } from './startwerte.js';
 import { expressPlan, checkinUebungen, checkinStand } from './planung.js';
 import { MOBILITAET, ROUTINE, figur, schritte, dauer } from './mobilitaet.js';
@@ -29,11 +29,32 @@ const datum = (d) => new Date(d).toLocaleDateString('de-DE', { weekday: 'short',
 
 // ---------- Logik der laufenden Einheit ----------
 
-// Jedes Gerätemodell hat einen eigenen Verlauf, weil sich Gewichte nicht umrechnen lassen.
+const eintraege = (uebung) => daten.einheiten.flatMap((e) => e.uebungen
+  .filter((u) => u.uebung === uebung && u.saetze.length).map((u) => ({ ...u, datum: e.datum })));
+
+// Gerätemodelle, an denen die Übung schon gemacht wurde, zuletzt benutzte zuerst.
+const geraeteVon = (uebung) => [...new Set(eintraege(uebung).map((u) => u.geraet).filter(Boolean).reverse())];
+
+// Jedes Gerätemodell hat einen eigenen Verlauf, weil dieselbe Zahl überall anders schwer ist.
+// Einträge ohne Namen gehören dazu, solange es nur dieses eine benannte Gerät gibt.
 function verlaufVon(uebung, geraet) {
-  return daten.einheiten.flatMap((e) => e.uebungen
-    .filter((u) => u.uebung === uebung && u.geraet === geraet && u.saetze.length)
-    .map((u) => ({ ...u, datum: e.datum })));
+  const einziges = geraet && geraeteVon(uebung).every((g) => g === geraet);
+  return eintraege(uebung).filter((u) => u.geraet === geraet || (einziges && !u.geraet));
+}
+
+function verlaeufeAnderswo(uebung, geraet) {
+  const eigene = verlaufVon(uebung, geraet).map((u) => u.geraet);
+  return ['', ...geraeteVon(uebung)].filter((g) => g !== geraet && !eigene.includes(g))
+    .map((g) => eintraege(uebung).filter((u) => u.geraet === g)).filter((v) => v.length);
+}
+
+// Übung mit den Gewichtsstufen des Geräts: selbst eingetragen, sonst aus der Plan-Datei, sonst aus dem Katalog.
+function infoFuer(uebung, geraet) {
+  const marken = daten.plan.geraete ?? {};
+  const marke = Object.keys(marken).filter((m) => geraet.toLowerCase().startsWith(m.toLowerCase()))
+    .sort((a, b) => a.length - b.length).at(-1); // die genaueste Angabe zählt
+  const schritt = daten.geraeteInfo[uebung]?.[geraet]?.stufen ?? marken[marke]?.[uebung] ?? marken[marke]?.standard ?? UEBUNGEN[uebung].schritt;
+  return { ...UEBUNGEN[uebung], schritt };
 }
 
 // Selbst eingetragen, aus dem Plan oder 0 bei Körpergewichtsübungen, sonst null.
@@ -59,20 +80,22 @@ const planUebungen = () => Object.values(daten.plan.tage).flat()
   .map(([geplant, saetze]) => ({ geplant, uebung: daten.ersatz[geplant] ?? geplant, saetze }));
 
 function neuerPosten(geplant, uebung, soll, geraet = daten.geraete[uebung] ?? '') {
-  const info = UEBUNGEN[uebung];
+  const info = infoFuer(uebung, geraet);
   const verlauf = verlaufVon(uebung, geraet);
-  const vorgabe = vorschlag(verlauf, { ...info, start: bekanntesGewicht(uebung) }, new Date());
+  const andere = verlaeufeAnderswo(uebung, geraet);
+  const neuesGeraet = !verlauf.length && andere.length > 0;
+  const vorgabe = vorschlag(verlauf, { ...info, start: neuesGeraet ? null : bekanntesGewicht(uebung) }, new Date(), andere);
   // Ohne Verlauf und ohne bekanntes Gewicht wird zuerst herangetastet, beginnend bei einer vorsichtigen Schätzung.
+  // Am neuen Gerät sind das 80 % vom bisherigen, weil sich die Geräte oft deutlich unterscheiden.
   const test = vorgabe.kg === null ? 'tasten' : null;
-  if (test) vorgabe.kg = testgewicht(uebung, bekannteGewichte(), daten.plan.koerper);
-  // Wiederholungen vorbelegen, damit meist ein Tipp genügt: gleiches Gewicht wie letztes Mal, sonst Untergrenze.
-  const letzte = verlauf.at(-1)?.saetze ?? [];
-  // War noch viel Reserve, gleich zwei mehr vorschlagen.
-  const extra = vorgabe.typ === 'mehr' ? 2 : 0;
-  const wdh = (j) => (letzte[j]?.kg === vorgabe.kg ? Math.max(letzte[j].wdh, Math.min(letzte[j].wdh + extra, info.bereich[1])) : info.bereich[0]);
+  if (neuesGeraet) {
+    const letzte = eintraege(uebung).at(-1);
+    vorgabe.kg = runde(arbeitsgewicht(letzte) * 0.8, info.schritt);
+    vorgabe.grund = `Neues Gerät: vorsichtig geschätzt aus ${zahl(arbeitsgewicht(letzte))} kg${letzte.geraet ? ` an „${letzte.geraet}“` : ''}.`;
+  } else if (test) vorgabe.kg = testgewicht(uebung, bekannteGewichte(), daten.plan.koerper, info.schritt);
   return {
     geplant, uebung, geraet, soll, vorgabe, test, pruefung: daten.aktiv.tag === 'Check-in' && verlauf.length > 0, reserve: null, aufgewaermt: 0,
-    saetze: Array.from({ length: soll }, (_, j) => ({ kg: vorgabe.kg, wdh: wdh(j), fertig: false })),
+    saetze: Array.from({ length: soll }, () => ({ kg: vorgabe.kg, wdh: vorgabe.wdh, fertig: false })),
   };
 }
 
@@ -83,7 +106,7 @@ function aufwaermenFuer(u) {
   if (u.saetze.some((s) => s.fertig)) return [];
   const gruppen = daten.aktiv.uebungen
     .filter((x) => x !== u && x.saetze.some((s) => s.fertig)).map((x) => UEBUNGEN[x.uebung].gruppe);
-  return aufwaermsaetze(u.saetze[0].kg, UEBUNGEN[u.uebung], gruppen);
+  return aufwaermsaetze(u.saetze[0].kg, infoFuer(u.uebung, u.geraet), gruppen);
 }
 
 function freieAlternativen(uebung) {
@@ -108,6 +131,8 @@ function starteMit(tag, liste) {
   oeffne(0);
 }
 
+const wochenziel = () => daten.plan.wochenziel ?? Object.keys(daten.plan.tage).length;
+
 const expressAuswahl = () => expressPlan({
   minuten,
   kandidaten: planUebungen().map((k) => ({
@@ -127,10 +152,10 @@ const checkinStatus = () => checkinStand({
 });
 
 // Gewicht gefunden: alle Sätze damit vorbelegen.
-function gewichtGefunden(u, kg) {
+function gewichtGefunden(u, kg, wdh = UEBUNGEN[u.uebung].bereich[0]) {
   u.test = null;
-  u.vorgabe.kg = kg;
-  for (const s of u.saetze) Object.assign(s, { kg, wdh: UEBUNGEN[u.uebung].bereich[0] });
+  Object.assign(u.vorgabe, { kg, wdh });
+  for (const s of u.saetze) Object.assign(s, { kg, wdh });
 }
 
 function oeffne(i) {
@@ -159,9 +184,38 @@ function tauschen(i, neu) {
   }
 }
 
+// Zuerst Geräte dieser Übung. Gibt es noch keine, Namen von anderen Übungen und aus der Plan-Datei.
+function geraeteVorschlaege(uebung, aktuell) {
+  const eigene = geraeteVon(uebung);
+  const alle = eigene.length || aktuell ? eigene
+    : [...new Set([...Object.keys(UEBUNGEN).flatMap(geraeteVon), ...Object.keys(daten.plan.geraete ?? {})])];
+  return alle.filter((g) => g !== aktuell);
+}
+
+// „5 12 19“ sind die ersten Gewichte am Gerät, eine einzelne Zahl ist eine feste Stufe. Liefert null, wenn es nicht passt.
+function stufenLesen(text) {
+  const werte = text.trim().split(/[\s;]+/).map((t) => alsZahl(t.replace(/,$/, '')));
+  if (!werte.length || werte.some((w, n) => !(w > 0) || (n && w <= werte[n - 1]))) return null;
+  return werte.length === 1 ? werte[0] : werte;
+}
+
+// feld: 'stufen' oder 'einstellung'
+function geraeteInfoSetzen(i, feld, text) {
+  const u = daten.aktiv.uebungen[i];
+  const wert = feld === 'stufen' && text.trim() ? stufenLesen(text) : text.trim();
+  if (wert === null) { melden('Bitte aufsteigend und mit Leerzeichen, z. B. 5 12 19'); return false; }
+  const eintrag = ((daten.geraeteInfo[u.uebung] ??= {})[u.geraet] ??= {});
+  if (wert) eintrag[feld] = wert; else delete eintrag[feld];
+  if (feld !== 'stufen') return false;
+  if (!u.saetze.some((s) => s.fertig)) daten.aktiv.uebungen[i] = neuerPosten(u.geplant, u.uebung, u.soll, u.geraet);
+  else for (const s of u.saetze) if (!s.fertig) s.kg = runde(s.kg, infoFuer(u.uebung, u.geraet).schritt);
+  return true;
+}
+
 function geraetSetzen(i, name) {
   const u = daten.aktiv.uebungen[i];
-  const geraet = name.trim();
+  const bekannt = [...geraeteVon(u.uebung), ...geraeteVorschlaege(u.uebung, '')];
+  const geraet = bekannt.find((g) => g.toLowerCase() === name.trim().toLowerCase()) ?? name.trim();
   daten.geraete[u.uebung] = geraet;
   const neu = neuerPosten(u.geplant, u.uebung, u.soll, geraet);
   // Ohne andere Vorgabe nicht neu zeichnen: sonst ginge der Tipp verloren, der das Feld verlassen hat.
@@ -176,13 +230,20 @@ function beenden() {
   einheit.uebungen = einheit.uebungen
     .map(({ aufgewaermt, test, testNr, ...u }) => ({ ...u, saetze: u.saetze.filter((s) => s.fertig).map(({ kg, wdh }) => ({ kg, wdh })) }))
     .filter((u) => u.saetze.length);
+  // Gemessen vom Start bis zum Beenden. Vergessene oder später korrigierte Einheiten zählen nicht.
+  const dauerMin = Math.round((Date.now() - new Date(einheit.datum)) / 60000);
+  if (!einheit.minuten && dauerMin >= 5 && dauerMin <= 180) einheit.minuten = dauerMin;
   abschluss = {
-    tag: einheit.tag,
+    tag: einheit.tag, minuten: einheit.minuten,
     saetze: einheit.uebungen.reduce((n, u) => n + u.saetze.length, 0),
     staerker: staerkerAls(daten.einheiten, einheit),
   };
   neu = 'woche';
   daten.einheiten.push(einheit);
+  abschluss.lob = lob({
+    wocheFertig: dieseWoche(daten.einheiten).length === wochenziel(), staerker: abschluss.staerker.length,
+    minuten: einheit.minuten, anzahl: daten.einheiten.length,
+  });
   daten.aktiv = null;
   pauseEnde = null;
 }
@@ -220,7 +281,7 @@ const CARDIO = [
 
 function ansichtWoche() {
   const geschafft = dieseWoche(daten.einheiten);
-  const ziel = daten.plan.wochenziel ?? Object.keys(daten.plan.tage).length;
+  const ziel = wochenziel();
   const cardioZiel = daten.plan.cardio ?? 1;
   const cardio = dieseWoche(daten.ausdauer).length;
   const ausdauerFertig = cardio >= cardioZiel;
@@ -289,7 +350,7 @@ function ansichtEinheit() {
 // Nur das Kürzel steht sichtbar da, die ganze Begründung hinter dem i.
 const KURZ = {
   steigern: '↑ mehr Gewicht', senken: '↓ weniger Gewicht', entlasten: '↓ heute leichter',
-  wiedereinstieg: '↓ Wiedereinstieg', wechseln: '⇄ Übung wechseln', mehr: '↑ heute mehr Wiederholungen',
+  wiedereinstieg: '↓ Wiedereinstieg', wechseln: '⇄ Übung wechseln', mehr: '↑ mehr Wiederholungen', geraet: '⇄ umgerechnet',
 };
 
 function ansichtUebung(u, i) {
@@ -300,11 +361,24 @@ function ansichtUebung(u, i) {
       ${alternativen.length ? `<button class="rund" data-aktion="zusatz" data-wert="tausch" aria-label="Übung tauschen" aria-pressed="${zusatz === 'tausch'}">⇄</button>` : ''}
       <button class="rund" data-aktion="zusatz" data-wert="info" aria-label="Erklärung" aria-pressed="${zusatz === 'info'}">i</button></div>
     ${KURZ[u.vorgabe.typ] ? `<p class="kurz">${KURZ[u.vorgabe.typ]}</p>` : ''}
-    ${zusatz === 'info' ? `<p class="leise">${esc(u.vorgabe.grund)}</p><p class="leise">${esc(info.hinweis)}</p>` : ''}
+    ${zusatz === 'info' ? `<p class="leise">${esc(u.vorgabe.grund)}</p><p class="leise">${esc(info.hinweis)}</p>${info.einstellen ? `<p class="leise">Einstellen: ${esc(info.einstellen)}</p>` : ''}` : ''}
     ${zusatz === 'tausch' ? `<div class="auswahl">${alternativen.map((id) => `<button data-aktion="tauschen" data-i="${i}" data-wert="${id}">${esc(UEBUNGEN[id].name)}</button>`).join('')}</div>` : ''}
-    ${info.maschine ? `<input class="geraet" data-feld="geraet" data-i="${i}" value="${esc(u.geraet)}" placeholder="Gerätename (optional)" aria-label="Gerätemodell" autocomplete="off">` : ''}
+    ${info.maschine ? ansichtGeraet(u, i) : ''}
     ${ansichtSatz(u, i, info)}
   </section>`;
+}
+
+// Gerätename mit Vorschlägen. Hinter dem i: Einstellung und Gewichtsstufen für genau dieses Gerät.
+function ansichtGeraet(u, i) {
+  const { stufen, einstellung } = daten.geraeteInfo[u.uebung]?.[u.geraet] ?? {};
+  const chips = u.saetze.some((s) => s.fertig) ? [] : geraeteVorschlaege(u.uebung, u.geraet).slice(0, 8);
+  const feld = (name, wert, platz, titel) => `<label class="feld">${titel}<input class="geraet" data-feld="${name}" data-i="${i}" value="${esc(wert)}" placeholder="${platz}" autocomplete="off"></label>`;
+  return `<input class="geraet" data-feld="geraet" data-i="${i}" value="${esc(u.geraet)}" placeholder="Gerätename (optional)" aria-label="Gerätemodell" autocomplete="off">
+    ${chips.length ? `<div class="auswahl wischen">${chips.map((g) => `<button data-aktion="geraet" data-i="${i}" data-wert="${esc(g)}">${esc(g)}</button>`).join('')}</div>` : ''}
+    ${zusatz === 'info' ? feld('einstellung', einstellung ?? '', 'z. B. Sitz 4, Griff 2', 'Deine Einstellung')
+      + feld('stufen', [stufen ?? []].flat().map(zahl).join(' '), 'z. B. 5 12 19', 'Erste Gewichte am Gerät')
+      + '<p class="leise">Danach rechnet die App im letzten Abstand weiter. Eine einzelne Zahl ist eine feste Stufe.</p>'
+      : einstellung ? `<p class="leise">${esc(einstellung)}</p>` : ''}`;
 }
 
 // Zeigt genau einen Schritt: Aufwärmsatz, Arbeitssatz oder die Frage nach der Reserve.
@@ -351,7 +425,7 @@ function ansichtSatz(u, i, info) {
 
   const j = u.saetze.findIndex((s) => !s.fertig);
   return `${erledigt}<p class="schritt">${u.pruefung ? 'So viele saubere Wiederholungen wie möglich'
-    : `Satz ${j + 1} von ${u.saetze.length} <small>Ziel ${info.bereich.join('–')}</small>`}</p>
+    : `Satz ${j + 1} von ${u.saetze.length}`}</p>
     ${beide(j)}
     <button class="haupt gross" data-aktion="satz" data-i="${i}" data-j="${j}">✓ Fertig</button>`;
 }
@@ -388,13 +462,24 @@ function ansichtVerlauf() {
 
 const uhr = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 
+// Einmaliges Konfetti als SVG-Animation, weil die Sicherheitsregel der Seite keine Stile im HTML erlaubt.
+// Feste Streuung statt Zufall: die Vielfachen verteilen sich auch so unregelmäßig genug.
+const KONFETTI = matchMedia('(prefers-reduced-motion: reduce)').matches ? '' : `<svg class="konfetti" viewBox="0 0 300 300" preserveAspectRatio="none" aria-hidden="true">${
+  Array.from({ length: 36 }, (_, n) => {
+    const x = (n * 83) % 300;
+    const takt = `dur="${1.6 + ((n * 7) % 10) / 8}s" begin="${((n * 3) % 8) / 10}s" fill="freeze"`;
+    return `<g transform="translate(${x} -20)"><animateTransform attributeName="transform" type="translate" from="${x} -20" to="${x + ((n * 29) % 60) - 30} 320" ${takt}/>
+      <rect class="farbe${n % 4}" width="7" height="11" rx="1"><animateTransform attributeName="transform" type="rotate" from="0" to="${n % 2 ? 540 : -540}" ${takt}/></rect></g>`;
+  }).join('')}</svg>`;
+
 function ansichtMobilitaet() {
   if (mob) return ansichtRoutine();
   const start = `<button class="haupt gross" data-aktion="mob-start">Mobilität starten · ${Math.round(dauer(schritte(ROUTINE)) / 60)} min</button>`;
   if (abschluss) {
-    const { tag, saetze, staerker } = abschluss;
-    return `<section class="karte geschafft"><span class="kreis voll riesig ${frisch('woche')}">✓</span>
-        <h2>${esc(titelVon(tag))} geschafft!</h2><p class="leise">${saetze} ${saetze === 1 ? 'Satz' : 'Sätze'}</p>
+    const { tag, saetze, staerker, minuten: min } = abschluss;
+    return `<section class="karte geschafft">${neu === 'woche' ? KONFETTI : ''}<span class="kreis voll riesig ${frisch('woche')}">✓</span>
+        <h2>${esc(titelVon(tag))} geschafft!</h2><p class="lob">${esc(abschluss.lob)}</p>
+        <p class="leise">${min ? `${min} Minuten · ` : ''}${saetze} ${saetze === 1 ? 'Satz' : 'Sätze'}</p>
         ${staerker.length ? `<p class="kurz">Neue Bestleistung</p><ul class="liste">${staerker.map((id) => `<li>↑ ${esc(UEBUNGEN[id].name)}</li>`).join('')}</ul>` : ''}</section>
       ${start}<button class="schlicht" data-aktion="fertig">Heute ohne</button>`;
   }
@@ -525,11 +610,12 @@ const AKTIONEN = {
     const u = daten.aktiv.uebungen[i];
     const { kg, wdh } = u.saetze[0];
     if (kg === null || !(wdh > 0)) { melden('Gewicht und Wiederholungen eintragen'); return; }
-    gewichtGefunden(u, umrechnen(kg, wdh, UEBUNGEN[u.uebung]));
+    const neuesGewicht = umrechnen(kg, wdh, infoFuer(u.uebung, u.geraet));
+    gewichtGefunden(u, neuesGewicht, neuesGewicht === kg ? wdh : undefined);
   },
   'test-antwort': ({ i, wert }) => {
     const u = daten.aktiv.uebungen[i];
-    const info = UEBUNGEN[u.uebung];
+    const info = infoFuer(u.uebung, u.geraet);
     const antwort = ANTWORTEN[wert];
     const { kg } = u.saetze[0];
     if (kg === null) { melden('Gewicht eintragen'); return; }
@@ -550,26 +636,27 @@ const AKTIONEN = {
   'warm-aus': ({ i, wert }) => { daten.aktiv.uebungen[i].aufgewaermt = Number(wert); },
   stufe: ({ i, j, wert, feld }) => {
     const u = daten.aktiv.uebungen[i];
-    const weite = feld === 'kg' ? UEBUNGEN[u.uebung].schritt : 1;
-    u.saetze[j][feld] = Math.max(0, (u.saetze[j][feld] ?? 0) + Number(wert) * weite);
+    const schritt = feld === 'kg' ? infoFuer(u.uebung, u.geraet).schritt : 1;
+    u.saetze[j][feld] = (wert > 0 ? hoch : runter)(u.saetze[j][feld] ?? 0, schritt);
   },
   'satz-mehr': ({ i }) => {
-    const { saetze } = daten.aktiv.uebungen[i];
-    saetze.push({ ...saetze.at(-1), fertig: false });
+    const { saetze, vorgabe } = daten.aktiv.uebungen[i];
+    saetze.push({ kg: saetze.at(-1).kg, wdh: vorgabe.wdh ?? saetze.at(-1).wdh, fertig: false });
   },
   satz: ({ i, j }) => {
     const u = daten.aktiv.uebungen[i];
     const s = u.saetze[j];
     if (s.kg === null || !(s.wdh > 0)) { melden('Gewicht und Wiederholungen eintragen'); return; }
     s.fertig = true;
-    // Der eben geschaffte Satz ist die beste Vorbelegung für die noch offenen.
-    for (const rest of u.saetze.slice(j + 1)) if (!rest.fertig) Object.assign(rest, { kg: s.kg, wdh: s.wdh });
+    // Anderes Gewicht gilt auch für die nächsten Sätze, das Wiederholungsziel bleibt.
+    for (const rest of u.saetze.slice(j + 1)) if (!rest.fertig) rest.kg = s.kg;
     pauseStarten(u);
     if (u.pruefung) { u.reserve = 0; weiter(); neu = `uebung${i}`; } // war schon bis ans Limit, keine Frage nötig
   },
   'satz-zurueck': ({ i, j }) => { daten.aktiv.uebungen[i].saetze[j].fertig = false; },
   reserve: ({ i, wert }) => { daten.aktiv.uebungen[i].reserve = Number(wert); weiter(); neu = `uebung${i}`; },
   tauschen: ({ i, wert }) => tauschen(i, wert),
+  geraet: ({ i, wert }) => geraetSetzen(i, wert),
   beenden: async () => {
     const alles = daten.aktiv.uebungen.every(istFertig);
     if (!alles && !await frage('Es sind noch Sätze offen. Trotzdem beenden?', 'Beenden')) return;
@@ -636,6 +723,11 @@ document.addEventListener('change', async (ev) => {
   const { feld, i } = ev.target.dataset;
   if (feld === 'geraet') {
     const neuZeichnen = geraetSetzen(Number(i), ev.target.value);
+    sichern(daten);
+    if (neuZeichnen) zeichnen();
+    return;
+  } else if (feld === 'einstellung' || feld === 'stufen') {
+    const neuZeichnen = geraeteInfoSetzen(Number(i), feld, ev.target.value);
     sichern(daten);
     if (neuZeichnen) zeichnen();
     return;
