@@ -429,11 +429,16 @@ test('ungültige Angaben im Plan werden mit Begründung abgelehnt', () => {
   assert.throws(mit({ uebungen: { neu: { name: 'Neu', gruppe: 'x', alternativen: ['weg'] } } }), /weg/);
 });
 
-test('README: Beispielplan lässt sich laden, der Prompt nennt genau die vorhandenen Übungen', () => {
-  const prompt = readFileSync(new URL('../README.md', import.meta.url), 'utf8').match(/````text\n([\s\S]*?)````/)[1];
+test('Prompt: Beispielplan lässt sich laden, der Prompt nennt genau die vorhandenen Übungen', () => {
+  const prompt = readFileSync(new URL('../PROMPT.md', import.meta.url), 'utf8').match(/````text\n([\s\S]*?)````/)[1];
   const beispiel = prompt.slice(prompt.indexOf('\n{\n') + 1, prompt.lastIndexOf('}') + 1);
   assert.equal(einlesen(beispiel, {}).art, 'plan');
   const liste = prompt.match(/  Gruppe beine: [\s\S]*?(?=\n\nEIGENE)/)[0].replace(/\([^)]*\)|Gruppe \w+:/g, '');
   const ids = [...liste.matchAll(/[a-z]+(_[a-z]+)?/g)].map((m) => m[0]);
   assert.deepEqual(ids.sort(), Object.keys(UEBUNGEN).sort());
+});
+
+test('Der Beispielplan aus dem Repository lässt sich laden', () => {
+  const text = readFileSync(new URL('../beispielplan.json', import.meta.url), 'utf8');
+  assert.equal(einlesen(text, { uebungen: {} }).art, 'plan');
 });

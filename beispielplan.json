@@ -1,0 +1,32 @@
+{
+  "art": "plan",
+  "version": 1,
+  "name": "Inga",
+  "stand": "2027-01-01",
+  "wochenziel": 2,
+  "cardio": 1,
+  "pauseSekunden": 120,
+  "einstieg": {
+    "einheiten": 4,
+    "anteil": 0.67
+  },
+  "startgewichte": {},
+  "vorrang": [],
+  "zusatz": [],
+  "geraete": {},
+  "uebungen": {},
+  "tage": {
+    "A": [
+      ["beinpresse", 3],
+      ["rudern", 3],
+      ["brustpresse", 3],
+      ["beinbeuger", 2]
+    ],
+    "B": [
+      ["splitsquat", 3],
+      ["latzug", 3],
+      ["schulterpresse", 3],
+      ["abduktion", 2]
+    ]
+  }
+}
