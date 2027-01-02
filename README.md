@@ -2,9 +2,11 @@
 
 # Trainingsapp
 
-Eine evidenzbasierte Trainings-App fürs iPhone: für **Krafttraining, Cardio und Mobilität**, ohne Konto und ohne Tracking. Sie schlägt Gewichte und Wiederholungen vor und passt sie an deinen Fortschritt an.
+Mein privates Spaßprojekt, eine evidenzbasierte App für möglichst effizientes Training: **Krafttraining, Cardio und Mobilität**. Sie schlägt Gewichte und Wiederholungen vor, passt sich deinem Fortschritt an und sagt Bescheid, wenn ein neuer Plan sinnvoll ist.
 
-Das ist ein privates Projekt. Ich habe so eine App für mein eigenes Training gesucht, sie dann mit [Claude](https://claude.com/claude-code) gebaut und stelle den Code hier frei zur Verfügung. Mit wenigen Handgriffen kannst du sie selbst hosten und nutzen.
+Ich habe so eine App für mich selbst gesucht und stelle den Code hier zur Verfügung. Jeder kann sie mit wenigen Handgriffen selbst hosten.
+
+Open Source · Oberfläche auf Deutsch · gemacht fürs iPhone · kein medizinischer Rat, siehe [Haftungsausschluss](#haftungsausschluss)
 
 <p align="center">
   <img src="bilder/start.jpg" width="24%" alt="Startseite: Wochenziel, nächste Einheit, Express">
@@ -14,39 +16,73 @@ Das ist ein privates Projekt. Ich habe so eine App für mein eigenes Training ge
 </p>
 <p align="center"><sub>Beispieldaten</sub></p>
 
-> Kein Medizinprodukt und kein medizinischer Rat. Nutzung auf eigene Verantwortung, siehe [Haftungsausschluss](#haftungsausschluss).
+> **100 % gevibe-codet mit [Claude](https://claude.com/claude-code).** Code und wissenschaftliche Recherche sind mit starker Unterstützung durch KI entstanden.
 
-## Was sie kann
+## Was die App kann
 
-- **Mitdenken:** Schaffst du dein Ziel, steigt es beim nächsten Mal. Stockt es, wird es leichter oder die App schlägt eine andere Übung vor.
-- **Dein Plan:** Einheiten, Übungen und Pausen bestimmst du. Den Plan erstellst du mit einer KI und einem fertigen [Prompt](PROMPT.md).
-- **Durchs Training führen:** mit Aufwärmsätzen, Pausentimer, Übungstausch und Express-Training für wenig Zeit.
-- **Mobilität:** Routinen mit animierten Figuren zum Mitmachen.
-- **Privat bleiben:** Deine Daten liegen nur auf deinem Gerät. Die App läuft auch offline.
+- **Dein Plan, deine Struktur:** individuell abgestimmt auf deine Ziele, deinen Split und deine Zeit, mit eigenen Übungen, Wiederholungsbereichen und Pausen.
+- **Klare Ziele:** pro Satz eine Zahl. Schaffst du sie, steigt sie beim nächsten Mal, bis es für mehr Gewicht reicht.
+- **Geräte:** merkt sich Modell, Einstellung und die Gewichte, die es dort wirklich gibt. Wechselst du das Gerät oder machst eine Übung länger nicht, passt die App das Gewicht an deine Kraftentwicklung an.
+- **Krafttraining:** führt Satz für Satz durch die Einheit, mit Aufwärmsätzen, Pausentimer und Übungstausch, falls ein Gerät besetzt ist.
+- **Mitdenken:** erhöht, hält oder senkt das Gewicht je nach deinen letzten Einheiten. Stockt eine Übung, folgt erst eine leichtere Einheit, dann ein Übungswechsel.
+- **Startgewichte:** tastet sich bei neuen Übungen mit dir heran. Wer seine Gewichte kennt, trägt sie ein.
+- **Express:** Du gibst deine Zeit an, die App stellt daraus das sinnvollste Training zusammen.
+- **Mobilität:** eine oder mehrere eigene Routinen, zugeschnitten auf deine Zeit und deine Schwachstellen, sonst 8 Minuten für den ganzen Körper. Ohne Geräte, mit animierten Figuren zum Mitmachen.
+- **Cardio:** zum Abhaken, so oft pro Woche, wie dein Plan es vorsieht.
+- **Fortschritt:** Wochenziel, Bestleistungen und Kraftkurven.
+- **Check-in:** Kommst du bei mindestens der Hälfte deiner Übungen trotz leichterer Einheit nicht weiter, schlägt die App eine Testeinheit und einen neuen Plan vor. Einen festen Kalender gibt es dafür nicht.
 
-## Selbst hosten
+## Privacy first
 
-Du brauchst ein kostenloses GitHub-Konto und ein iPhone, aber keine Programmierkenntnisse.
+- Plan und Trainingsdaten liegen **nur auf deinem Gerät**. Es gibt kein Konto, kein Tracking und keinen eigenen Server.
+- Die App lädt nur ihre eigenen Dateien und läuft danach auch offline. Beim Laden sieht der Anbieter, bei dem deine Kopie liegt, deine IP-Adresse, wie jeder Webserver (bei GitHub Pages: [Datenschutzhinweise von GitHub](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement)).
+- Ohne Export gibt es keine Sicherung. Löschst du die App oder ihre Websitedaten, ist der Verlauf weg. Exportiere ihn regelmäßig unter „Daten“.
+- Der Plan entsteht außerhalb der App. Was du dafür einer KI erzählst, verarbeitet deren Anbieter.
 
-1. **Kopie anlegen:** Klicke oben auf „Fork“. Wähle in deiner Kopie unter „Settings → Pages“ den Branch `main`. Nach ein paar Minuten steht dort die Adresse deiner App.
-2. **Plan erstellen:** Gib den [Prompt](PROMPT.md) einer KI deiner Wahl und speichere ihre Antwort als `.json`-Datei. Zum Ausprobieren reicht der [Beispielplan](beispielplan.json), er ist keine Trainingsempfehlung.
-3. **Installieren:** Öffne deine Adresse in Safari, tippe auf „Teilen → Zum Home-Bildschirm“ und wähle in der App deine Plan-Datei aus.
+## Loslegen
 
-Für deine Kopie bist du selbst verantwortlich. Veröffentliche darin keine Pläne, Exporte oder Gesundheitsangaben. Sichere deinen Verlauf ab und zu unter „Daten“, sonst ist er weg, wenn du die App löschst.
+Hier gibt es den Code, keine fertig betriebene App. Selbst hosten geht aber mit wenigen Handgriffen und ohne Programmierkenntnisse. Du brauchst eine eigene Kopie, ein iPhone und eine KI deiner Wahl. Andere Geräte mit aktuellem Browser sollten funktionieren, sind aber nicht getestet.
+
+1. **Eigene Kopie veröffentlichen:** Forke das Repository auf GitHub und wähle unter „Settings → Pages“ den Branch `main`. GitHub zeigt dir dort die Adresse deiner App. Für das, was du veröffentlichst, bist du selbst verantwortlich.
+2. **Plan erstellen:** Kopiere den [Prompt](PROMPT.md) in deine KI und beantworte ihre Fragen. Nur zum Ausprobieren reicht der [Beispielplan](beispielplan.json), er ist keine Trainingsempfehlung.
+3. **Plan speichern:** Sichere die Antwort als Datei mit der Endung `.json`, zum Beispiel `Trainingsplan_Inga.json`, in „Dateien“ auf dem iPhone.
+4. **App installieren:** Öffne deine Adresse in Safari, tippe auf „Teilen“ und dann auf „Zum Home-Bildschirm“.
+5. **Plan laden:** Öffne die App vom Home-Bildschirm und wähle die Plan-Datei aus.
+6. **Startgewichte eintragen (optional):** unter „Daten“. Alles andere findet die App beim ersten Training mit dir heraus.
+
+**Neuer Plan nach dem Check-in:** Exportiere deine Daten, gib sie deiner KI zusammen mit dem Prompt und lade die neue Plan-Datei unter „Daten“. Dein Verlauf bleibt erhalten.
+
+## Wissenschaftliche Grundlage
+
+Die App lässt dich nah ans Limit trainieren, setzt bei wenig Zeit auf Mehrgelenkübungen und wechselt Übungen nur, wenn es einen Grund gibt. Das stützt sich auf Studien. Nicht alles ist direkt belegt: Wann genau das Gewicht steigt oder sinkt, ist zum Beispiel eine Faustregel. Quellen und Einordnung stehen unter [Studien und Faustregeln](STUDIEN.md).
+
+## Haftungsausschluss
+
+Diese App ist ein privates Freizeitprojekt. Ich verschenke sie und verdiene nichts daran. Sie beruht auf eigener Trainingserfahrung, Recherche und KI und wurde nicht von Fachleuten aus Sportmedizin oder Trainingswissenschaft geprüft.
+
+- **Haftung:** Es gilt die gesetzliche Regel für Geschenke. Danach hafte ich nur für Vorsatz und grobe Fahrlässigkeit ([§ 521 BGB](https://www.gesetze-im-internet.de/bgb/__521.html)) und für Mängel, die ich arglistig verschweige ([§ 523](https://www.gesetze-im-internet.de/bgb/__523.html), [§ 524 BGB](https://www.gesetze-im-internet.de/bgb/__524.html)).
+- **Fehler sind möglich:** Vorschläge, Berechnungen, Quellenangaben und Pläne, die eine KI mit dem Prompt erstellt, können falsch sein. Auch Daten können verloren gehen. Prüfe, ob ein Vorschlag für dich passt, und nimm im Zweifel weniger Gewicht.
+- **Deine Entscheidung:** Krafttraining kann zu Verletzungen führen. Du entscheidest selbst, welche Übungen und Gewichte du dir zutraust.
+- **Kein medizinischer Rat:** Die App ist für Fitness und Freizeit gedacht, nicht zum Erkennen, Behandeln oder Vorbeugen von Krankheiten oder Verletzungen. Kläre Beschwerden, Vorerkrankungen oder eine Schwangerschaft vor dem Training ärztlich ab.
+- **Bei Schmerzen, Schwindel oder Unwohlsein:** aufhören und ärztlichen Rat holen.
+- **Keine Verbindung zu Herstellern:** Das Projekt gehört zu keinem Gerätehersteller, Studio oder App-Anbieter.
+
+## Anpassen
+
+Kein Build-Schritt, keine Abhängigkeiten, nur HTML, CSS und JavaScript.
+
+```bash
+git clone https://github.com/ingavoigt/trainingsapp.git
+```
+
+- **Lokal ansehen:** im Ordner `python3 -m http.server` starten und `http://localhost:8000` öffnen.
+- **Anderswo hosten:** Jeder Webspace mit HTTPS reicht, ohne HTTPS gibt es keine Installation und keinen Offline-Betrieb.
+- **Testen:** `npm test` (braucht nur Node.js)
+- **Nach jeder Änderung:** `VERSION` in `sw.js` erhöhen, sonst behalten Handys die alte Fassung. Übungs-IDs nicht umbenennen, daran hängt der Verlauf.
+- **Nie veröffentlichen:** Pläne, Exporte und Gesundheitsangaben gehören nicht ins Repository.
 
 <details>
-<summary><b>Datenschutz im Detail</b></summary>
-
-- Die App selbst schickt keine Trainingsdaten an einen Server.
-- Beim Laden sieht der Anbieter, bei dem deine Kopie liegt, deine IP-Adresse, wie jeder Webserver (bei GitHub Pages: [Datenschutzhinweise von GitHub](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement)).
-- Was du einer KI für deinen Plan erzählst, verarbeitet deren Anbieter.
-
-</details>
-
-<details>
-<summary><b>Für Entwickler</b></summary>
-
-HTML, CSS und JavaScript ohne Framework, Abhängigkeiten oder Build-Schritt. Lokal starten mit `python3 -m http.server`, testen mit `npm test`. Nach jeder Änderung `VERSION` in `sw.js` erhöhen, sonst behalten Handys die alte Fassung. Übungs-IDs nicht umbenennen, daran hängt der Verlauf.
+<summary>Aufbau des Codes</summary>
 
 | Datei | Aufgabe |
 |---|---|
@@ -62,31 +98,9 @@ HTML, CSS und JavaScript ohne Framework, Abhängigkeiten oder Build-Schritt. Lok
 
 </details>
 
-## Wissenschaftliche Grundlage
+## Ausblick
 
-Die App orientiert sich an Studien, zum Beispiel dazu, wie nah am Limit man trainiert, wie viele Sätze sich lohnen und wie man sich aufwärmt. Nicht alles ist direkt belegt, einige Regeln sind Faustregeln.
-
-<details>
-<summary><b>Studien und Faustregeln im Detail</b></summary>
-
-Die App lässt dich nah ans Limit trainieren, mit ein bis zwei Wiederholungen Reserve: In einer großen Auswertung fiel der Muskelaufbau umso größer aus, je näher am Limit trainiert wurde, beim Kraftzuwachs war das nicht eindeutig ([Robinson et al. 2024](https://rke.abertay.ac.uk/en/publications/exploring-the-dose-response-relationship-between-estimated-resist/)). Für wenig Zeit werden vor allem Mehrgelenkübungen und mindestens vier Sätze pro Muskelgruppe und Woche empfohlen ([Iversen et al. 2021](https://pubmed.ncbi.nlm.nih.gov/34125411/)), daran orientiert sich das Express-Training. Übungen bleiben möglichst gleich, weil gezielte Abwechslung helfen kann, häufiges Wechseln aber eher schadet ([Kassiano et al. 2022](https://pubmed.ncbi.nlm.nih.gov/35438660/)).
-
-Aufgewärmt wird direkt an der Übung mit 40 % und 80 % des Gewichts, getestet wurde das bei Bankdrücken und Kniebeuge ([Ribeiro et al. 2020](https://pubmed.ncbi.nlm.nih.gov/32971729/)). Ob allgemeines Aufwärmen davor zusätzlich hilft, ist uneinheitlich ([Übersicht von 2021](https://revistas.rcaap.pt/motricidade/article/view/21143)). Beim Cardio gelten 75 moderate Minuten pro Woche als Einstieg: Schon die Hälfte der üblichen Empfehlung brachte in Studien einen großen Teil des Nutzens ([Garcia et al. 2023](https://pubmed.ncbi.nlm.nih.gov/36854652/)). Beim Dehnen steigt der Nutzen bis etwa vier Minuten pro Einheit ([Ingram et al. 2025](https://pubmed.ncbi.nlm.nih.gov/39614059/)), die Standardroutine mit 40–60 Sekunden pro Position ist also ein Kompromiss.
-
-Nicht alles ist direkt belegt. Faustregeln sind zum Beispiel, wann genau das Gewicht steigt oder sinkt, wie Testgewichte geschätzt werden, wie das Express-Training Übungen auswählt und ab wann ein Check-in fällig ist. Auch welche Mobilitätsübung wo am besten hilft, ist nur teilweise untersucht, die Zuordnung folgt der Anatomie.
-
-</details>
-
-## Haftungsausschluss
-
-Diese App ist ein privates Freizeitprojekt. Ich verschenke sie und verdiene nichts daran. Sie beruht auf eigener Trainingserfahrung, Recherche und KI und wurde nicht von Fachleuten aus Sportmedizin oder Trainingswissenschaft geprüft.
-
-- **Haftung:** Es gilt die gesetzliche Regel für Geschenke. Danach hafte ich nur für Vorsatz und grobe Fahrlässigkeit ([§ 521 BGB](https://www.gesetze-im-internet.de/bgb/__521.html)) und für Mängel, die ich arglistig verschweige ([§ 523](https://www.gesetze-im-internet.de/bgb/__523.html), [§ 524 BGB](https://www.gesetze-im-internet.de/bgb/__524.html)).
-- **Fehler sind möglich:** Vorschläge, Berechnungen, Quellenangaben und Pläne, die eine KI mit dem Prompt erstellt, können falsch sein. Auch Daten können verloren gehen. Prüfe, ob ein Vorschlag für dich passt, und nimm im Zweifel weniger Gewicht.
-- **Deine Entscheidung:** Krafttraining kann zu Verletzungen führen. Du entscheidest selbst, welche Übungen und Gewichte du dir zutraust.
-- **Kein medizinischer Rat:** Die App ist für Fitness und Freizeit gedacht, nicht zum Erkennen, Behandeln oder Vorbeugen von Krankheiten oder Verletzungen. Kläre Beschwerden, Vorerkrankungen oder eine Schwangerschaft vor dem Training ärztlich ab.
-- **Bei Schmerzen, Schwindel oder Unwohlsein:** aufhören und ärztlichen Rat holen.
-- **Keine Verbindung zu Herstellern:** Das Projekt gehört zu keinem Gerätehersteller, Studio oder App-Anbieter.
+Der Schwerpunkt liegt aktuell auf allgemeiner Fitness. Offen sind Erweiterungen für konkrete Sportevents, etwa einen Marathon oder Wettkämpfe, die Laufen und Kraft verbinden. Ideen und Beiträge sind willkommen.
 
 ## Lizenz
 
