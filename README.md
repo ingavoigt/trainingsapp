@@ -6,7 +6,8 @@ Mein privates Spaßprojekt, eine evidenzbasierte App für möglichst effizientes
 
 Ich habe so eine App für mich selbst gesucht und stelle den Code hier zur Verfügung. Jeder kann sie mit wenigen Handgriffen selbst hosten.
 
-Open Source · Oberfläche auf Deutsch · gemacht fürs iPhone · kein medizinischer Rat, siehe [Haftungsausschluss](#haftungsausschluss)
+Open Source · auf Deutsch · fürs iPhone · läuft offline · reines HTML, CSS und JavaScript\
+Kein medizinischer Rat, siehe [Haftungsausschluss](#haftungsausschluss)
 
 <p align="center">
   <img src="bilder/start.jpg" width="24%" alt="Startseite: Wochenziel, nächste Einheit, Express">
@@ -16,7 +17,7 @@ Open Source · Oberfläche auf Deutsch · gemacht fürs iPhone · kein medizinis
 </p>
 <p align="center"><sub>Beispieldaten</sub></p>
 
-> **100 % gevibe-codet mit [Claude](https://claude.com/claude-code).** Code und wissenschaftliche Recherche sind mit starker Unterstützung durch KI entstanden.
+> **100 % gevibe-codet mit [Claude](https://claude.com/claude-code).** Idee, Anforderungen, Entscheidungen und das Ausprobieren im Studio sind von mir, Code und wissenschaftliche Recherche sind mit starker Unterstützung durch KI entstanden.
 
 ## Was die App kann
 
@@ -30,7 +31,7 @@ Open Source · Oberfläche auf Deutsch · gemacht fürs iPhone · kein medizinis
 - **Mobilität:** eine oder mehrere eigene Routinen, zugeschnitten auf deine Zeit und deine Schwachstellen, sonst 8 Minuten für den ganzen Körper. Ohne Geräte, mit animierten Figuren zum Mitmachen.
 - **Cardio:** zum Abhaken, so oft pro Woche, wie dein Plan es vorsieht.
 - **Fortschritt:** Wochenziel, Bestleistungen und Kraftkurven.
-- **Check-in:** Kommst du bei mindestens der Hälfte deiner Übungen trotz leichterer Einheit nicht weiter, schlägt die App eine Testeinheit und einen neuen Plan vor. Einen festen Kalender gibt es dafür nicht.
+- **Check-in:** Kommst du bei mindestens der Hälfte deiner Übungen trotz leichterer Einheit nicht weiter, schlägt die App eine Testeinheit und einen neuen Plan vor.
 
 ## Privacy first
 
